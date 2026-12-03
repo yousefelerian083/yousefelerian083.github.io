@@ -1,0 +1,12 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#5b3df5"><title>Yousef Hub - تسجيل الدخول</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#7c3aed,#2563eb 60%,#06b6d4);color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}img{width:100px;height:100px;border-radius:50%}a.b{background:#fff;color:#5b3df5;border-radius:14px;padding:12px 22px;font-weight:700;text-decoration:none}</style></head><body>
+<img src="icon.svg" alt=""><h2 style="margin:0">Yousef Hub</h2><div>سجّل دخولك بحساب Google وهترجع للتطبيق لوحدك.</div><div id="b"></div><div id="m"></div><a id="back" class="b" style="display:none">ارجع للتطبيق</a>
+<script>
+const CID='398845686626-v43g6jg9k2vad4c2nqcun5sjnsnqbdk3.apps.googleusercontent.com',ADMIN='yousefelerian083@gmail.com',SURL='https://script.google.com/macros/s/AKfycbxYQVO1rNHC3y6HB835e7AB6TU6zr7lug5hnwQoy1EW42xuL-qsglseZziPRGRPRpyHag/exec';
+const $=id=>document.getElementById(id);
+function jwt(t){try{return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
+async function cb(r){const p=r&&r.credential&&jwt(r.credential);if(!p||String(p.email).toLowerCase()!==ADMIN||p.aud!==CID){$('m').textContent='الحساب ده مش مسموح له بالدخول.';return}
+ $('m').textContent='ثواني...';try{const x=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:r.credential,mint:1})});const j=await x.json();if(!j.sess)throw 0;
+ const u='yousefhub://auth?t='+encodeURIComponent(j.sess)+'&x='+j.exp;$('back').href=u;$('back').style.display='';$('m').textContent='تم. لو مارجعش تلقائي اضغط الزر.';location.href=u}catch(e){$('m').textContent='حصلت مشكلة في الاتصال. جرّب تاني.'}}
+const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>{google.accounts.id.initialize({client_id:CID,callback:cb});google.accounts.id.renderButton($('b'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'ar'})};document.head.appendChild(s);
+</script></body></html>

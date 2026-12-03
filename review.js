@@ -1,5 +1,7 @@
 /* Daily review: mood, energy, three prompts per day. Key: r_YYYY-MM-DD (one per day). */
-const MOOD=['😞','😕','😐','🙂','😄'];
+const MCOL=['#dc2626','#f97316','#94a3b8','#22c55e','#059669'];
+const MM=['M11 24 Q18 17 25 24','M11 23 Q18 19 25 23','M11 22 H25','M11 21 Q18 25 25 21','M10 20 Q18 28 26 20'];
+function faceSVG(i,size){const sz=size||30,c=MCOL[i-1]||'#94a3b8',m=MM[i-1]||MM[2];return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 36 36" aria-hidden="true" style="vertical-align:middle"><circle cx="18" cy="18" r="15.5" fill="'+c+'" opacity=".14"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="'+c+'" stroke-width="2"/><circle cx="12.5" cy="14.5" r="2" fill="'+c+'"/><circle cx="23.5" cy="14.5" r="2" fill="'+c+'"/><path d="'+m+'" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-linecap="round"/></svg>'}
 const MOODT=['وحش','مش تمام','عادي','كويس','ممتاز'];
 function rKey(d){const x=d||new Date();return 'r_'+x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function rGet(k){try{return JSON.parse(kvGet(k)||'null')}catch(e){return null}}
@@ -14,7 +16,7 @@ window.rSave=function(){rEditing=false;const k=rKey(),e=rGet(k)||{};
  toast('اتسجلت');viewReview()};
 window.viewReview=function(){$('ttl').textContent='مراجعة';const k=rKey(),cur0=rGet(k),cur=rEditing?null:((cur0&&cur0.at)?cur0:null),all=rAll();
  let h='<h2 style="margin:2px 2px 12px">مراجعة اليوم</h2>';
- h+='<div class="card"><div style="font-size:13px;color:var(--mut);margin-bottom:8px">'+(cur?'حالتك النهاردة':'إزاي كان يومك؟')+'</div><div style="display:flex;justify-content:space-between;gap:6px">'+MOOD.map((m,i)=>'<button onclick="rPick('+(i+1)+')" style="flex:1;background:'+((cur?cur.m:rMood)===i+1?'var(--pr)':'var(--bg)')+';border:1px solid var(--bd);border-radius:16px;padding:10px 0;font-size:24px;line-height:1">'+m+'</button>').join('')+'</div>';
+ h+='<div class="card"><div style="font-size:13px;color:var(--mut);margin-bottom:8px">'+(cur?'حالتك النهاردة':'إزاي كان يومك؟')+'</div><div style="display:flex;justify-content:space-between;gap:6px">'+[4,3,2,1,0].map(i=>'<button onclick="rPick('+(i+1)+')" aria-label="'+MOODT[i]+'" style="flex:1;background:var(--bg);border:2px solid '+((cur?cur.m:rMood)===i+1?MCOL[i]:'var(--bd)')+';border-radius:16px;padding:8px 0;line-height:0">'+faceSVG(i+1,30)+'</button>').join('')+'</div>';
  h+='<div style="display:flex;align-items:center;gap:10px;margin-top:14px"><span style="font-size:13px;color:var(--mut);min-width:56px">طاقتك</span><input type="range" min="1" max="5" step="1" value="'+(cur?cur.e:rEnergy)+'" oninput="rEnergy(this.value)" onchange="rEnergy(this.value)" style="flex:1"><b id="revv">'+(cur?cur.e:rEnergy)+'/5</b></div>';
  if(!cur){h+='<input id="rg" maxlength="160" placeholder="أحسن حاجة حصلت النهاردة" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;margin-top:12px">';
   h+='<input id="rl" maxlength="160" placeholder="حاجة اتعلمتها" style="width:100%;box-sizing:border-box;padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;margin-top:8px">';
@@ -35,7 +37,7 @@ window.viewReview=function(){$('ttl').textContent='مراجعة';const k=rKey(),
  }else h+='<div style="font-size:13px;color:var(--mut);margin-top:10px">لسه مفيش أيام مسجلة. سجّل النهاردة وابدأ.</div>';
  h+='</div>';
  const old=all.filter(x=>x.good||x.learn||x.next).slice(3,9);
- if(old.length)h+='<div class="card"><b style="font-size:14px">من أيام فاتت</b>'+old.map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--bd)"><div style="font-size:11px;color:var(--mut)">'+new Date(x.d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})+' · '+MOOD[x.m-1]+'</div>'+(x.good?'<div style="font-size:14px;margin-top:2px">'+esc(x.good)+'</div>':'')+(x.learn?'<div style="font-size:13px;color:var(--mut);margin-top:2px">'+esc(x.learn)+'</div>':'')+'</div>').join('')+'</div>';
+ if(old.length)h+='<div class="card"><b style="font-size:14px">من أيام فاتت</b>'+old.map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--bd)"><div style="font-size:11px;color:var(--mut)">'+new Date(x.d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})+' · '+faceSVG(x.m,16)+'</div>'+(x.good?'<div style="font-size:14px;margin-top:2px">'+esc(x.good)+'</div>':'')+(x.learn?'<div style="font-size:13px;color:var(--mut);margin-top:2px">'+esc(x.learn)+'</div>':'')+'</div>').join('')+'</div>';
  h+='<div style="font-size:12px;color:var(--mut);padding:0 6px 20px">ده سجل شخصي بيتزامن مع حسابك. لو ده مش كفاية وانت حاسس بضيق مستمر، الكلام مع حد متخصص أنفع من أي تطبيق.</div>';
  $('app').innerHTML=h};
 window.rEdit=function(){const cur=rGet(rKey());if(!cur||!cur.at)return;rEditing=true;rMood=cur.m;rEnergy=cur.e;viewReview();setTimeout(()=>{try{$('rg').value=cur.good||'';$('rl').value=cur.learn||'';$('rn').value=cur.next||''}catch(e){}},60)};

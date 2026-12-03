@@ -11,6 +11,17 @@ header button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:
 main{padding:16px;max-width:720px;margin:auto;animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.tile,.btn,.card{transition:transform .15s}.tile:active,.btn:active{transform:scale(.97)}@media(prefers-reduced-motion:reduce){main{animation:none}}
 .hi{font-size:15px;color:var(--mut);margin:4px 2px 14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile.wide{grid-column:1/-1;min-height:112px}
+.tile.half{min-height:108px;padding:14px 12px}
+.tile.half svg{width:34px;height:34px}.tile.half b{font-size:17px}.tile.half small{font-size:11.5px;opacity:.88}
+.sec{display:flex;align-items:center;gap:10px;margin:20px 2px 10px;color:var(--mut);font-size:13px}
+.sec:after{content:"";flex:1;height:1px;background:var(--bd)}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:10px}
+.mini{border:0;border-radius:18px;padding:12px 4px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:7px;font:inherit;font-size:12px;box-shadow:0 6px 14px rgba(0,0,0,.13);cursor:pointer;transition:transform .15s}
+.mini:active{transform:scale(.95)}
+.mini svg{width:26px;height:26px}
+.mini.more{background:var(--card);color:var(--tx);border:1px dashed var(--bd);box-shadow:none}
+#msh svg{width:22px;height:22px}
 .tile{border:0;border-radius:24px;padding:18px 14px;color:#fff;text-align:right;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 10px 24px rgba(0,0,0,.14);cursor:pointer;font:inherit}
 .tile svg{width:44px;height:44px}.tile b{font-size:20px;display:block}.tile small{opacity:.9;font-size:13px;line-height:1.4;display:block}
 .tile.soon{opacity:.55;filter:grayscale(.4);cursor:default}
@@ -91,9 +102,9 @@ people:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stro
 focus:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="2" fill="#fff"/></svg>'};
 /* modules: add a new tile by adding one entry here */
 const MODS=[
-{id:'stock',t:'Stock',s:'صلاحيات أصناف السوبر ماركت',c:['#2563eb','#06b6d4'],ic:'stock',view:'stock'},
-{id:'books',t:'الكتب',s:'خلاصات مفيدة من كتب ومصادر موثوقة',c:['#7c3aed','#ec4899'],ic:'books',view:'books'},
-{id:'journal',t:'مذكراتي',s:'خاصة ومشفرة بكلمة سر',c:['#059669','#22c55e'],ic:'journal',view:'journal'},
+{id:'stock',main:1,t:'Stock',s:'صلاحيات أصناف السوبر ماركت',c:['#2563eb','#06b6d4'],ic:'stock',view:'stock'},
+{id:'books',main:1,t:'الكتب',s:'خلاصات مفيدة من كتب ومصادر موثوقة',c:['#7c3aed','#ec4899'],ic:'books',view:'books'},
+{id:'journal',main:1,t:'مذكراتي',s:'خاصة ومشفرة بكلمة سر',c:['#059669','#22c55e'],ic:'journal',view:'journal'},
 {id:'habits',t:'عادات',s:'تابع عاداتك اليومية وسلسلة التزامك',c:['#f97316','#ec4899'],ic:'habit',view:'habits'},
 {id:'goals',t:'أهداف',s:'قسّم أهدافك لخطوات وتابع تقدمك',c:['#2563eb','#06b6d4'],ic:'goal',view:'goals'},
 {id:'expenses',t:'مصاريف',s:'سجّل مصروفك وشوف فلوسك راحت فين',c:['#059669','#0891b2'],ic:'wallet',view:'expenses'}];
@@ -155,7 +166,16 @@ function viewStock(){let t='';try{const k=JSON.parse(localStorage.getItem('hub_t
  const nb=$('nav').offsetHeight||64;$('app').innerHTML='<iframe id="sf" allow="camera; clipboard-read; clipboard-write" src="/stock/?embed=1'+t+'" style="position:fixed;top:0;left:0;right:0;bottom:'+nb+'px;width:100%;height:calc(100% - '+nb+'px);border:0;z-index:4;background:var(--bg)"></iframe>'}
 function home(){$('ttl').textContent='Yousef Hub';const g=greet();
  const dt=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
- $('app').innerHTML=`<div class="hero ${g[1]}">${art(g[1])}<h2>${g[0]}</h2><p>${esc(dt)}</p></div><div class="grid">`+MODS.map((m,i)=>`<button class="tile ${m.soon?'soon':''}" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]});animation-delay:${i*70}ms" onclick="openMod('${m.id}')">${IC[m.ic]}<span><b>${esc(m.t)}</b><small>${esc(m.s)}</small></span></button>`).join('')+'</div>'}
+ const main=MODS.filter(m=>m.main),extra=MODS.filter(m=>!m.main);
+ let h=`<div class="hero ${g[1]}">${art(g[1])}<h2>${g[0]}</h2><p>${esc(dt)}</p></div><div class="grid">`;
+ main.forEach((m,i)=>{h+=`<button class="tile ${i===0?'wide':'half'}" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]});animation-delay:${i*70}ms" onclick="openMod('${m.id}')">${IC[m.ic]}<span><b>${esc(m.t)}</b><small>${esc(m.s)}</small></span></button>`});
+ h+='</div>';
+ if(extra.length)h+='<div class="sec">الإضافات</div><div class="minis">'+extra.map(m=>`<button class="mini" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]})" onclick="openMod('${m.id}')">${IC[m.ic]}<span>${esc(m.t)}</span></button>`).join('')+'<button class="mini more" onclick="moreSheet()"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>المزيد</span></button></div>';
+ $('app').innerHTML=h}
+window.moreSheet=function(){const o=document.createElement('div');o.id='msh';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end';o.onclick=e=>{if(e.target===o)o.remove()};
+ o.innerHTML='<div style="background:var(--card);color:var(--tx);width:100%;border-radius:24px 24px 0 0;padding:14px 16px max(18px,env(safe-area-inset-bottom));max-height:82vh;overflow:auto"><div style="width:44px;height:4px;border-radius:4px;background:var(--bd);margin:0 auto 14px"></div><h3 style="margin:0 0 4px">كل الأدوات</h3><p style="margin:0 0 10px;color:var(--mut);font-size:13px">أي أداة جديدة تنزل هنا، من غير ما تزحم الرئيسية.</p>'+MODS.map(m=>'<div onclick="moreOpen(\''+m.id+'\')" style="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--bd);cursor:pointer"><span style="width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,'+m.c[0]+','+m.c[1]+')">'+IC[m.ic]+'</span><div style="flex:1;min-width:0"><b>'+esc(m.t)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(m.s)+'</div></div><span style="color:var(--mut);font-size:18px">‹</span></div>').join('')+'</div>';
+ document.body.appendChild(o)};
+window.moreOpen=function(id){const e=$('msh');if(e)e.remove();openMod(id)};
 function openMod(id){const m=MODS.find(x=>x.id===id);if(!m||m.soon)return;if(m.href)location.href=m.href;else go(m.view)}
 /* ---- books ---- */
 const done=()=>{try{return JSON.parse(kvGet('prog')||'{}')}catch(e){return {}}};

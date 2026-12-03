@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#5b3df5"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><title>Yousef Hub</title><script>try{var t=localStorage.getItem("hub_theme")||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-:root{--bg:#f1f3ff;--card:#fff;--tx:#1b1b3a;--mut:#6b6f8f;--bd:#e3e5f5;--pr:#5b3df5}
+html{background:#5b3df5}:root{--bg:#f1f3ff;--card:#fff;--tx:#1b1b3a;--mut:#6b6f8f;--bd:#e3e5f5;--pr:#5b3df5}
 :root[data-theme=dark]{--bg:#0d0e24;--card:#181a3b;--tx:#eef0ff;--mut:#9aa0c8;--bd:#2b2e5a;color-scheme:dark}:root{--sh:0 6px 22px rgba(60,60,140,.10)}:root[data-theme=dark]{--sh:0 6px 22px rgba(0,0,0,.35)}
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -70,8 +70,8 @@ header button{display:grid;place-items:center;transition:transform .15s,backgrou
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:300px;margin:8px auto;direction:ltr}.pad button{height:62px;border-radius:20px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:24px;font-weight:700;box-shadow:var(--sh);transition:transform .1s}.pad button:active{transform:scale(.92);background:var(--bd)}.pad .e{visibility:hidden}
 .lnk{background:none;border:0;color:var(--pr);font:inherit;font-size:14px;display:block;margin:10px auto;text-decoration:underline}
 </style></head><body><div id="splash"><img src="icon.svg" alt=""><b>Yousef Hub</b><i></i></div>
-<div id="gate" class="hide"><img src="icon.svg" alt=""><h1 style="margin:0">Yousef Hub</h1><div>تطبيقي الشخصي. سجّل دخولك بحساب Google بتاعك.</div><div id="gbtn"></div><div id="gmsg" style="font-size:15px"></div></div>
-<header><img src="icon.svg" alt=""><h1 id="ttl" onclick="go('')">Yousef Hub</h1><span id="sy" style="font-size:12px;opacity:.9"></span><button id="lockbtn" class="hide" onclick="lockJ()" aria-label="قفل"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button><button id="thbtn" onclick="cycleTheme()" aria-label="الوضع"></button></header>
+<div id="gate" class="hide"><img src="icon.svg" alt=""><h1 style="margin:0">Yousef Hub</h1><div style="font-size:19px;font-weight:700">أهلا بيك</div><div>سجّل دخولك بحساب Google بتاعك مرة واحدة، وبعدها بيتزامن كل حاجة لوحده.</div><div id="gbtn"></div><div id="gmsg" style="font-size:15px"></div></div>
+<header><img src="icon.svg" alt=""><h1 id="ttl" onclick="go('')">Yousef Hub</h1><span style="text-align:left;line-height:1.25"><span id="sy" style="font-size:12px;opacity:.95;display:block"></span><span id="em" style="font-size:10px;opacity:.8;direction:ltr;display:block"></span></span><button id="lockbtn" class="hide" onclick="lockJ()" aria-label="قفل"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button><button id="thbtn" onclick="cycleTheme()" aria-label="الوضع"></button></header>
 <main id="app"></main><nav class="nav" id="nav"></nav>
 <script src="content.js"></script>
 <script>
@@ -108,10 +108,13 @@ const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const EMPTY='<div class="empty"><svg viewBox="0 0 120 90" fill="none"><rect x="26" y="14" width="68" height="62" rx="10" fill="rgba(124,58,237,.12)" stroke="#7c3aed" stroke-width="3"/><path d="M40 34h40M40 46h40M40 58h22" stroke="#7c3aed" stroke-width="3" stroke-linecap="round"/><circle cx="96" cy="70" r="10" fill="#06b6d4"/><path d="M92 70h8M96 66v8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><div>';
 /* ---- sign-in ---- */
 function jwt(t){try{return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
-function authed(){try{const s=JSON.parse(localStorage.getItem('hub_sess')||'null');return s&&s.email===ADMIN}catch(e){return false}}
+function sessEmail(t){try{const b=String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(b+'==='.slice((b.length+3)%4))).e||null}catch(e){return null}}
+function hasSess(){try{const t=JSON.parse(localStorage.getItem('hub_tok')||'null');return !!(t&&String(t.t).indexOf('S1.')===0&&t.exp>Date.now()/1000&&sessEmail(t.t)===ADMIN)}catch(e){return false}}
+function authed(){try{const s=JSON.parse(localStorage.getItem('hub_sess')||'null');if(hasSess())return true;if(!(s&&s.email===ADMIN))return false;/* older sign-in without a long session: ask again when online so sync works */return !!s.nm||!navigator.onLine}catch(e){return false}}
 function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();if(!navigator.onLine)return rej();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-async function showGate(){$('gate').classList.remove('hide');try{await loadGIS();google.accounts.id.initialize({client_id:CID,callback:onCred,auto_select:true});google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'ar'})}catch(e){$('gmsg').textContent='محتاج نت عشان تسجل دخولك أول مرة.'}}
-function onCred(r){const p=r&&r.credential&&jwt(r.credential);if(!p||!p.email)return;if(String(p.email).toLowerCase()!==ADMIN||p.aud!==CID||String(p.email_verified)!=='true'){$('gmsg').textContent='الحساب ده مش مسموح له بالدخول.';return}localStorage.setItem('hub_sess',JSON.stringify({email:ADMIN,at:Date.now()}));TOK={t:r.credential,exp:+p.exp};localStorage.setItem('hub_tok',JSON.stringify(TOK));syncSoon();if(!$('gate').classList.contains('hide')){$('gate').classList.add('hide');route()}}
+async function showGate(){$('gate').classList.remove('hide');try{await loadGIS();google.accounts.id.initialize({client_id:CID,callback:onCred,auto_select:true});google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'ar'})}catch(e){$('gmsg').textContent=navigator.onLine?'تعذّر تحميل تسجيل الدخول. افتح التطبيق من كروم أو جرّب تاني.':'محتاج نت عشان تسجل دخولك أول مرة.'}}
+async function mint(c){try{const r=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:c,mint:1})});const j=await r.json();if(j&&j.sess){TOK={t:j.sess,exp:j.exp};localStorage.setItem('hub_tok',JSON.stringify(TOK));return true}}catch(e){}return false}
+async function onCred(r){const p=r&&r.credential&&jwt(r.credential);if(!p||!p.email)return;if(String(p.email).toLowerCase()!==ADMIN||p.aud!==CID||String(p.email_verified)!=='true'){$('gmsg').textContent='الحساب ده مش مسموح له بالدخول.';return}localStorage.setItem('hub_sess',JSON.stringify({email:ADMIN,at:Date.now()}));TOK={t:r.credential,exp:+p.exp};localStorage.setItem('hub_tok',JSON.stringify(TOK));$('gmsg').textContent='بدخّلك...';if(!await mint(r.credential))localStorage.setItem('hub_sess',JSON.stringify({email:ADMIN,at:Date.now(),nm:1}));setEm();syncSoon();if(!$('gate').classList.contains('hide')){$('gate').classList.add('hide');route()}}
 /* ---- storage: local cache + Google sheet (via Apps Script) ---- */
 const SURL='https://script.google.com/macros/s/AKfycbxYQVO1rNHC3y6HB835e7AB6TU6zr7lug5hnwQoy1EW42xuL-qsglseZziPRGRPRpyHag/exec';
 let KV={};try{KV=JSON.parse(localStorage.getItem('hub_kv')||'{}')}catch(e){}
@@ -120,24 +123,24 @@ function kvGet(k){return KV[k]?KV[k].v:null}
 function kvSet(k,v){KV[k]={v,ts:Date.now(),d:1};kvSave();syncSoon()}
 let TOK=null;try{TOK=JSON.parse(localStorage.getItem('hub_tok')||'null')}catch(e){}
 function setSt(t){const e=$('sy');if(e)e.textContent=t}
+function setEm(){const e=$('em');if(e)e.textContent=authed()||hasSess()?ADMIN:''}
 async function getTok(){if(TOK&&TOK.exp*1000>Date.now()+60000)return TOK.t;if(!navigator.onLine)return null;try{await loadGIS();google.accounts.id.initialize({client_id:CID,callback:onCred,auto_select:true});google.accounts.id.prompt()}catch(e){return null}
  for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,500));if(TOK&&TOK.exp*1000>Date.now()+60000)return TOK.t}return null}
 let syncing=false,st=0;function syncSoon(){clearTimeout(st);st=setTimeout(()=>syncNow(),1500)}
-async function syncNow(wait){if(syncing)return;syncing=true;setSt('...');try{const t=await getTok();if(!t){setSt('بدون مزامنة');return}
+async function syncNow(wait){if(syncing)return;syncing=true;setSt('...');try{const t=await getTok();if(!t){setSt('بدون مزامنة - اضغط لتسجيل الدخول');const e=$('sy');if(e){e.style.cursor='pointer';e.onclick=()=>{localStorage.removeItem('hub_sess');location.reload()}}return}
  const put=Object.keys(KV).filter(k=>KV[k].d).map(k=>({k,v:KV[k].v,ts:KV[k].ts})),purge=JSON.parse(localStorage.getItem('hub_purge')||'[]');
  const r=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:t,hub:{put,purge:purge.length?purge:undefined}})});const j=await r.json();if(j.error){setSt('خطأ: '+j.error);return}if(!j.data){setSt('السيرفر محتاج تحديث');return}
  put.forEach(p=>{if(KV[p.k]&&KV[p.k].ts===p.ts)KV[p.k].d=0});if(purge.length)localStorage.setItem('hub_purge','[]');
- const pg=new Set(purge);Object.keys(j.data||{}).forEach(k=>{if(pg.has(k))return;const s=j.data[k];if(!KV[k]||(!KV[k].d&&s.ts>KV[k].ts))KV[k]={v:s.v,ts:s.ts,d:0}});kvSave();setSt('تم الحفظ في حسابك');
+ const pg=new Set(purge);Object.keys(j.data||{}).forEach(k=>{if(pg.has(k))return;const s=j.data[k];if(!KV[k]||(!KV[k].d&&s.ts>KV[k].ts))KV[k]={v:s.v,ts:s.ts,d:0}});kvSave();setSt('✓ متزامن');setEm();
  }catch(e){setSt('بدون مزامنة')}finally{syncing=false}}
 /* ---- routing ---- */
 function go(h){location.hash=h?'#/'+h:'#/'}
 function route(){if(!authed())return;const m=$('app');m.style.animation='none';void m.offsetWidth;m.style.animation='';const p=(location.hash.replace(/^#\/?/,'')||'').split('/');$('lockbtn').classList.add('hide');window.scrollTo(0,0);navRender();
  if(p[0]==='books')return viewBooks(p[1],p[2]);if(p[0]==='journal')return viewJournal(p[1]);home()}
 function art(k){return k==='night'?'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><path d="M120 30a32 32 0 1020 46 26 26 0 01-20-46z" fill="#fde68a"/></g><circle cx="60" cy="40" r="2.5" fill="#fff"/><circle cx="90" cy="20" r="2" fill="#fff"/><circle cx="30" cy="70" r="2" fill="#fff"/><circle cx="140" cy="100" r="2.5" fill="#fff"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.14)"/></svg>':'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><circle cx="110" cy="50" r="28" fill="#fde68a"/><circle cx="110" cy="50" r="40" fill="#fde68a" opacity=".25"/></g><path d="M20 90c0-12 10-18 20-14 4-10 22-10 26 2 12-2 20 8 14 18H26c-6 0-6-4-6-6z" fill="#fff" opacity=".85"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.18)"/></svg>'}
-function home(){$('ttl').textContent='Yousef Hub';const g=greet(),st=stockStats(),bp=booksPct();
+function home(){$('ttl').textContent='Yousef Hub';const g=greet();
  const dt=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
- const stats=st?`<button class="stat r" onclick="location.href='/stock/'"><b>${st.r}</b><small>منتهي أو قريب جدا</small></button><button class="stat y" onclick="location.href='/stock/'"><b>${st.y}</b><small>قرب ينتهي</small></button><button class="stat p" onclick="go('books')"><b>${bp.p}%</b><small>تقدمك في الكتب</small></button>`:`<button class="stat g" onclick="location.href='/stock/'" style="grid-column:span 2"><b>Stock</b><small>افتحه مرة عشان تظهر أرقامه هنا</small></button><button class="stat p" onclick="go('books')"><b>${bp.p}%</b><small>تقدمك في الكتب</small></button>`;
- $('app').innerHTML=`<div class="hero ${g[1]}">${art(g[1])}<h2>${g[0]}</h2><p>${esc(dt)}</p></div><div class="stats">${stats}</div><div class="grid">`+MODS.map((m,i)=>`<button class="tile ${m.soon?'soon':''}" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]});animation-delay:${i*70}ms" onclick="openMod('${m.id}')">${IC[m.ic]}<span><b>${esc(m.t)}</b><small>${esc(m.s)}</small></span></button>`).join('')+'</div>'}
+ $('app').innerHTML=`<div class="hero ${g[1]}">${art(g[1])}<h2>${g[0]}</h2><p>${esc(dt)}</p></div><div class="grid">`+MODS.map((m,i)=>`<button class="tile ${m.soon?'soon':''}" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]});animation-delay:${i*70}ms" onclick="openMod('${m.id}')">${IC[m.ic]}<span><b>${esc(m.t)}</b><small>${esc(m.s)}</small></span></button>`).join('')+'</div>'}
 function openMod(id){const m=MODS.find(x=>x.id===id);if(!m||m.soon)return;if(m.href)location.href=m.href;else go(m.view)}
 /* ---- books ---- */
 const done=()=>{try{return JSON.parse(kvGet('prog')||'{}')}catch(e){return {}}};
@@ -208,5 +211,5 @@ function exportJ(){const o={};Object.keys(KV).filter(k=>k.startsWith('j')).forEa
 /* ---- start ---- */
 window.addEventListener('hashchange',route);
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),600000)}).catch(()=>{})}
-applyTheme();navRender();if(authed()){route();syncSoon()}else showGate();setTimeout(()=>$('splash').classList.add('out'),1100);setTimeout(()=>$('splash').remove(),1700);
+applyTheme();navRender();setEm();if(authed()){route();syncSoon()}else showGate();setTimeout(()=>$('splash').classList.add('out'),1100);setTimeout(()=>$('splash').remove(),1700);
 </script></body></html>

@@ -36,6 +36,25 @@ window.viewReview=function(){$('ttl').textContent='مراجعة';const k=rKey(),
   h+='<div style="font-size:13px;color:var(--mut);margin-top:10px;line-height:1.6">'+insight+'</div>';
  }else h+='<div style="font-size:13px;color:var(--mut);margin-top:10px">لسه مفيش أيام مسجلة. سجّل النهاردة وابدأ.</div>';
  h+='</div>';
+ const wk=last14.slice(7),pv=last14.slice(0,7);
+ const wa=wk.filter(x=>x.r),pa=pv.filter(x=>x.r);
+ if(wa.length||pa.length){
+  const am=a=>a.length?a.reduce((s,x)=>s+x.r.m,0)/a.length:0,ae=a=>a.length?a.reduce((s,x)=>s+x.r.e,0)/a.length:0;
+  const na=am(wa),oa=am(pa),d=na&&oa?na-oa:0;
+  const best=wa.slice().sort((x,y)=>(y.r?y.r.m:0)-(x.r?x.r.m:0))[0];
+  const bd=best&&best.r?new Date(best.d).toLocaleDateString('ar-EG',{weekday:'long'}):'';
+  const arrow=d>0.3?'<span style="color:#059669">↑ أحسن من الأسبوع اللي فات</span>':d<-0.3?'<span style="color:#dc2626">↓ أقل من الأسبوع اللي فات</span>':'<span style="color:var(--mut)">≈ زي الأسبوع اللي فات</span>';
+  let w='<div class="card"><b style="font-size:14px">الأسبوع ده</b>';
+  w+='<div style="display:flex;gap:12px;margin-top:10px;font-size:13px"><div style="flex:1;background:var(--bg);border-radius:12px;padding:10px"><div style="color:var(--mut);font-size:11px">متوسط الحالة</div><b>'+(na?Math.round(na*10)/10+'/5':'—')+'</b></div><div style="flex:1;background:var(--bg);border-radius:12px;padding:10px"><div style="color:var(--mut);font-size:11px">متوسط الطاقة</div><b>'+(ae(wa)?Math.round(ae(wa)*10)/10+'/5':'—')+'</b></div><div style="flex:1;background:var(--bg);border-radius:12px;padding:10px"><div style="color:var(--mut);font-size:11px">أيام مسجلة</div><b>'+wa.length+'/7</b></div></div>';
+  w+='<div style="font-size:13px;margin-top:10px">'+arrow+'</div>';
+  if(bd&&best.r)w+='<div style="font-size:13px;color:var(--mut);margin-top:4px">أحسن يوم: '+bd+' ('+faceSVG(best.r.m,16)+')</div>';
+  if(wa.length>=3){
+   const good=wa.filter(x=>x.r.m>=4).length,bad=wa.filter(x=>x.r.m<=2).length;
+   const tip=good>bad?'الأيام الحلوة أكتر. اكتب في المراجعة إيه اللي عملته فيهم عشان تكرره.':bad>good?'أيامك الوحشة أكتر الأسبوع ده. حدد أصغر حاجة تقدر تغيّرها، وابدأ بيها بكرة.':'أيامك متوازنة. حافظ على النوم والمذاكرة في نفس الميعاد.';
+   w+='<div style="font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6">'+tip+'</div>';
+  }
+  w+='</div>';h+=w;
+ }
  const old=all.filter(x=>x.good||x.learn||x.next).slice(3,9);
  if(old.length)h+='<div class="card"><b style="font-size:14px">من أيام فاتت</b>'+old.map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--bd)"><div style="font-size:11px;color:var(--mut)">'+new Date(x.d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long'})+' · '+faceSVG(x.m,16)+'</div>'+(x.good?'<div style="font-size:14px;margin-top:2px">'+esc(x.good)+'</div>':'')+(x.learn?'<div style="font-size:13px;color:var(--mut);margin-top:2px">'+esc(x.learn)+'</div>':'')+'</div>').join('')+'</div>';
  h+='<div style="font-size:12px;color:var(--mut);padding:0 6px 20px">ده سجل شخصي بيتزامن مع حسابك. لو ده مش كفاية وانت حاسس بضيق مستمر، الكلام مع حد متخصص أنفع من أي تطبيق.</div>';

@@ -21,6 +21,8 @@ window.viewToday=function(){$('ttl').textContent='اليوم';const k=dToday();
  h+=tile(hDone+'/'+hs.length,'عادات','خلصت النهاردة',"go('habits')",'#059669','#22c55e');
  h+=tile(sp?dnf(sp)+' ج.م':'0','مصروف النهاردة',fm?('تركيز '+fm+' دقيقة'):'لسه مفيش تركيز',"go('expenses')",'#dc2626','#f59e0b');
  h+='</div>';
+ const ssum=(typeof stockSummary==='function')?stockSummary():null;
+ if(ssum&&(ssum.exp||ssum.soon))h+='<div class="card" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'stock\')"><span class="sr" style="background:linear-gradient(135deg,#2563eb,#06b6d4)">'+((typeof IC!=='undefined'&&IC.stock)||'')+'</span><div style="flex:1"><b style="font-size:14px">صلاحيات الأصناف</b><div style="font-size:12px;color:var(--mut)">'+(ssum.exp?ssum.exp+' منتهي':'')+(ssum.exp&&ssum.soon?' · ':'')+(ssum.soon?ssum.soon+' قرب ينتهي خلال '+ssum.am+' شهر':'')+' · اضغط تفتح Stock</div></div><span style="color:var(--mut)">‹</span></div>';
  let bkt=0;try{bkt=+(localStorage.getItem('hub_bk_at')||0)}catch(e){}
  if(!bkt||Date.now()-bkt>30*864e5)h+='<div class="card" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'settings\')"><span class="sr" style="background:linear-gradient(135deg,#059669,#0891b2)">'+((typeof IC!=='undefined'&&IC.wallet)||'')+'</span><div style="flex:1"><b style="font-size:14px">خد نسخة احتياطية</b><div style="font-size:12px;color:var(--mut)">'+(bkt?'آخر نسخة من فترة طويلة':'لسه ماخدتش نسخة')+' - دقيقة واحدة من الإعدادات</div></div><span style="color:var(--mut)">‹</span></div>';
  let rv=null;try{const x=JSON.parse(kvGet('r_'+k)||'null');if(x&&x.at)rv=x}catch(e){}

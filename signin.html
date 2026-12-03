@@ -1,19 +1,20 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#5b3df5"><title>Yousef Hub - تسجيل الدخول</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta http-equiv="Cache-Control" content="no-cache"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#5b3df5"><title>Yousef Hub - تسجيل الدخول</title>
 <style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#7c3aed,#2563eb 60%,#06b6d4);color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}img{width:100px;height:100px;border-radius:50%}a.b{background:#fff;color:#5b3df5;border-radius:14px;padding:12px 22px;font-weight:700;text-decoration:none}</style></head><body>
-<img src="icon.svg" alt=""><h2 style="margin:0">Yousef Hub</h2><div>سجّل دخولك بحساب Google وهترجع للتطبيق لوحدك.</div><div id="b"></div><div id="m"></div><a id="back" class="b" style="display:none">ارجع للتطبيق</a>
+<img src="icon.svg" alt=""><h2 style="margin:0">Yousef Hub</h2><div>سجّل دخولك بحساب Google وهترجع للتطبيق لوحدك.</div><div id="b"></div><div id="m"></div><div id="d" dir="ltr" style="font:11px monospace;opacity:.8;word-break:break-all;max-width:92vw"></div><a id="back" class="b" style="display:none">ارجع للتطبيق</a>
 <script>
 const CID='398845686626-v43g6jg9k2vad4c2nqcun5sjnsnqbdk3.apps.googleusercontent.com',ADMIN='yousefelerian083@gmail.com',SURL='https://script.google.com/macros/s/AKfycbxYQVO1rNHC3y6HB835e7AB6TU6zr7lug5hnwQoy1EW42xuL-qsglseZziPRGRPRpyHag/exec';
 const $=id=>document.getElementById(id);
 function jwt(t){try{return JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
-async function cb(r){const p=r&&r.credential&&jwt(r.credential);if(!p||String(p.email).toLowerCase()!==ADMIN||p.aud!==CID){$('m').textContent='الحساب ده مش مسموح له بالدخول.';return}
- $('m').textContent='ثواني...';try{const x=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:r.credential,mint:1})});const j=await x.json();if(!j.sess)throw 0;
- const u='yousefhub://auth?t='+encodeURIComponent(j.sess)+'&x='+j.exp;$('back').href=u;$('back').style.display='';$('m').textContent='تم. لو مارجعش تلقائي اضغط الزر.';location.href=u}catch(e){$('m').textContent='حصلت مشكلة في الاتصال. جرّب تاني.'}}
+function dbg(x){$('d').textContent='v3 '+x}
+async function cb(r){const p=r&&r.credential&&jwt(r.credential);if(!p||String(p.email).toLowerCase()!==ADMIN||p.aud!==CID){$('m').textContent='الحساب ده مش مسموح له بالدخول.';dbg('acct p='+!!p+' email='+(p&&p.email)+' aud_ok='+(p&&p.aud===CID));return}
+ $('m').textContent='ثواني...';try{const x=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:r.credential,mint:1})});const j=await x.json();if(!j.sess){dbg('server said: '+JSON.stringify(j).slice(0,160));throw 0}
+ const u='yousefhub://auth?t='+encodeURIComponent(j.sess)+'&x='+j.exp;$('back').href=u;$('back').style.display='';$('m').textContent='تم. لو مارجعش تلقائي اضغط الزر.';location.href=u}catch(e){$('m').textContent='حصلت مشكلة في الاتصال. جرّب تاني.';if(!$('d').textContent)dbg('net '+(e&&e.message))}}
 const RU='https://yousefelerian083.github.io/signin.html';
 function startAuth(){const n='n'+Date.now()+'.'+(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));try{sessionStorage.setItem('hn',n);localStorage.setItem('hn',n)}catch(e){}
  location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+CID+'&response_type=id_token&scope='+encodeURIComponent('openid email profile')+'&redirect_uri='+encodeURIComponent(RU)+'&nonce='+encodeURIComponent(n)+'&prompt=select_account'}
 $('b').innerHTML='<a class="b" id="go" href="#" style="display:inline-block">سجّل بحساب Google</a>';$('go').onclick=e=>{e.preventDefault();startAuth()};
-(function(){const h=new URLSearchParams(location.hash.slice(1));const t=h.get('id_token');if(!t){if(h.get('error'))$('m').textContent='Google رجّع خطأ: '+h.get('error');return}
+(function(){const h=new URLSearchParams(location.hash.slice(1));const t=h.get('id_token');if(!t){if(h.get('error')){$('m').textContent='Google رجّع خطأ: '+h.get('error');dbg('err '+h.get('error')+' '+(h.get('error_description')||''))}else if(location.hash.length>1)dbg('hash keys: '+[...h.keys()].join(','));return}
  history.replaceState(null,'',location.pathname);const p=jwt(t),n=sessionStorage.getItem('hn')||localStorage.getItem('hn');
- const m=/^n(\d+)\./.exec(p&&p.nonce||''),fresh=m&&Math.abs(Date.now()-(+m[1]))<15*60*1000;if(!p||!(p.nonce===n||fresh)){$('m').textContent='الجلسة مش متطابقة. اضغط الزر وجرّب تاني.';return}
+ const m=/^n(\d+)\./.exec(p&&p.nonce||''),fresh=m&&Math.abs(Date.now()-(+m[1]))<15*60*1000;if(!p||!(p.nonce===n||fresh)){$('m').textContent='الجلسة مش متطابقة. اضغط الزر وجرّب تاني.';dbg('nonce p='+!!p+' got='+(p&&String(p.nonce).slice(0,24))+' stored='+String(n).slice(0,24)+' fresh='+!!fresh+' tlen='+t.length);return}
  $('go').style.display='none';cb({credential:t})})();
 </script></body></html>

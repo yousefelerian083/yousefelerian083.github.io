@@ -1,4 +1,4 @@
-const C='hub-v16',F=['./','./index.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./habits.js','./goals.js','./expenses.js','./manifest.json','./icon.svg'];
+const C='hub-v17',F=['./','./index.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./habits.js','./goals.js','./expenses.js','./manifest.json','./icon.svg'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 /* instant start: answer from cache, refresh the cache in the background (new version shows on next open) */

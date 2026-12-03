@@ -78,7 +78,7 @@ async function getTok(){if(TOK&&TOK.exp*1000>Date.now()+60000)return TOK.t;if(!n
 let syncing=false,st=0;function syncSoon(){clearTimeout(st);st=setTimeout(()=>syncNow(),1500)}
 async function syncNow(wait){if(syncing)return;syncing=true;setSt('...');try{const t=await getTok();if(!t){setSt('بدون مزامنة');return}
  const put=Object.keys(KV).filter(k=>KV[k].d).map(k=>({k,v:KV[k].v,ts:KV[k].ts})),purge=JSON.parse(localStorage.getItem('hub_purge')||'[]');
- const r=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:t,hub:{put,purge:purge.length?purge:undefined}})});const j=await r.json();if(j.error){setSt('خطأ: '+j.error);return}
+ const r=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:t,hub:{put,purge:purge.length?purge:undefined}})});const j=await r.json();if(j.error){setSt('خطأ: '+j.error);return}if(!j.data){setSt('السيرفر محتاج تحديث');return}
  put.forEach(p=>{if(KV[p.k]&&KV[p.k].ts===p.ts)KV[p.k].d=0});if(purge.length)localStorage.setItem('hub_purge','[]');
  const pg=new Set(purge);Object.keys(j.data||{}).forEach(k=>{if(pg.has(k))return;const s=j.data[k];if(!KV[k]||(!KV[k].d&&s.ts>KV[k].ts))KV[k]={v:s.v,ts:s.ts,d:0}});kvSave();setSt('تم الحفظ في حسابك');
  }catch(e){setSt('بدون مزامنة')}finally{syncing=false}}

@@ -105,6 +105,7 @@ plus:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke
 calm:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 20c6-6 12 6 18 0s12 6 18 0M6 32c6-6 12 6 18 0s12 6 18 0"/></svg>',
 people:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="17" cy="16" r="6"/><circle cx="33" cy="18" r="5"/><path d="M5 40c0-8 5-12 12-12s12 4 12 12M29 30c7-1 14 2 14 10"/></svg>',
 bulb:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6a12 12 0 00-7 21.7c1.3 1 2 2.6 2 4.3v1h10v-1c0-1.7.7-3.3 2-4.3A12 12 0 0024 6z"/><path d="M19 37h10M21 42h6"/></svg>',
+layers:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="13" width="22" height="28" rx="4"/><path d="M15 8h18a4 4 0 014 4v24"/><path d="M14 22h12M14 29h9"/></svg>',
 basket:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h32l-3 18a4 4 0 01-4 3H15a4 4 0 01-4-3z"/><path d="M17 18l7-11 7 11M20 26v7M28 26v7"/></svg>',
 moon:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M30 6a17 17 0 100 36 15 15 0 010-36z"/><path d="M36 10l1.5 3.5L41 15l-3.5 1.5L36 20l-1.5-3.5L31 15l3.5-1.5z"/></svg>',
 apple:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 16c-3-4-8-5-11-2-4 4-3 12 1 18 3 5 7 7 10 6 2-1 4-1 6 0 3 1 7-1 10-6 4-6 5-14 1-18-3-3-8-2-11 2"/><path d="M24 16c0-4 1-7 4-9"/></svg>',
@@ -116,13 +117,13 @@ const MODS=[
 {id:'stock',main:1,t:'Stock',s:'صلاحيات أصناف السوبر ماركت',c:['#2563eb','#06b6d4'],ic:'stock',view:'stock'},
 {id:'books',main:1,t:'الكتب',s:'خلاصات مفيدة من كتب ومصادر موثوقة',c:['#7c3aed','#ec4899'],ic:'books',view:'books'},
 {id:'journal',main:1,t:'مذكراتي',s:'خاصة ومشفرة بكلمة سر',c:['#059669','#22c55e'],ic:'journal',view:'journal'},
-{id:'habits',t:'عادات',s:'تابع عاداتك اليومية وسلسلة التزامك',c:['#f97316','#ec4899'],ic:'habit',view:'habits'},
-{id:'goals',t:'أهداف',s:'قسّم أهدافك لخطوات وتابع تقدمك',c:['#2563eb','#06b6d4'],ic:'goal',view:'goals'},
-{id:'cards',t:'كروت',s:'مراجعة متباعدة لمذاكرتك',c:['#7c3aed','#2563eb'],ic:'focus',view:'cards'},
 {id:'study',t:'دراسة',s:'مهامك وامتحاناتك في مكان واحد',c:['#2563eb','#0891b2'],ic:'books',view:'study'},
-{id:'notes',t:'أفكار',s:'دوّن أي فكرة في ثانية',c:['#7c3aed','#f59e0b'],ic:'bulb',view:'notes'},
+{id:'cards',t:'كروت',s:'مراجعة متباعدة لمذاكرتك',c:['#7c3aed','#2563eb'],ic:'layers',view:'cards'},
 {id:'timer',t:'تركيز',s:'مؤقت بومودورو مع سجل يومي',c:['#dc2626','#f59e0b'],ic:'focus',view:'timer'},
-{id:'expenses',t:'مصاريف',s:'سجّل مصروفك وشوف فلوسك راحت فين',c:['#059669','#0891b2'],ic:'wallet',view:'expenses'}];
+{id:'notes',t:'أفكار',s:'دوّن أي فكرة في ثانية',c:['#7c3aed','#f59e0b'],ic:'bulb',view:'notes'},
+{id:'expenses',t:'مصاريف',s:'سجّل مصروفك وشوف فلوسك راحت فين',c:['#059669','#0891b2'],ic:'wallet',view:'expenses'},
+{id:'habits',t:'عادات',s:'تابع عاداتك اليومية وسلسلة التزامك',c:['#f97316','#ec4899'],ic:'habit',view:'habits'},
+{id:'goals',t:'أهداف',s:'قسّم أهدافك لخطوات وتابع تقدمك',c:['#2563eb','#06b6d4'],ic:'goal',view:'goals'}];
 /* ---- feel: haptics, theme, nav ---- */
 function hap(p){try{navigator.vibrate&&navigator.vibrate(p||8)}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest('button,.card,.stat'))hap(8)},true);
@@ -192,7 +193,7 @@ function home(){$('ttl').textContent='Yousef Hub';const g=greet();
  setTimeout(clockTick,0);
  main.forEach((m,i)=>{h+=`<button class="tile ${i===0?'wide':'half'}" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]});animation-delay:${i*70}ms" onclick="openMod('${m.id}')">${IC[m.ic]}<span><b>${esc(m.t)}</b><small>${esc(m.s)}</small></span></button>`});
  h+='</div>';
- if(extra.length)h+='<div class="sec">الإضافات</div><div class="minis">'+extra.map(m=>`<button class="mini" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]})" onclick="openMod('${m.id}')">${IC[m.ic]}<span>${esc(m.t)}</span></button>`).join('')+'<button class="mini more" onclick="moreSheet()"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>المزيد</span></button></div>';
+ if(extra.length)h+='<div class="sec">الإضافات</div><div class="minis">'+extra.slice(0,4).map(m=>`<button class="mini" style="background:linear-gradient(135deg,${m.c[0]},${m.c[1]})" onclick="openMod('${m.id}')">${IC[m.ic]}<span>${esc(m.t)}</span></button>`).join('')+'<button class="mini more" onclick="moreSheet()"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>المزيد</span></button></div>';
  $('app').innerHTML=h}
 window.moreSheet=function(){const o=document.createElement('div');o.id='msh';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end';o.onclick=e=>{if(e.target===o)o.remove()};
  o.innerHTML='<div style="background:var(--card);color:var(--tx);width:100%;border-radius:24px 24px 0 0;padding:14px 16px max(18px,env(safe-area-inset-bottom));max-height:82vh;overflow:auto"><div style="width:44px;height:4px;border-radius:4px;background:var(--bd);margin:0 auto 14px"></div><h3 style="margin:0 0 4px">كل الأدوات</h3><p style="margin:0 0 10px;color:var(--mut);font-size:13px">أي أداة جديدة تنزل هنا، من غير ما تزحم الرئيسية.</p>'+MODS.map(m=>'<div onclick="moreOpen(\''+m.id+'\')" style="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--bd);cursor:pointer"><span style="width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,'+m.c[0]+','+m.c[1]+')">'+IC[m.ic]+'</span><div style="flex:1;min-width:0"><b>'+esc(m.t)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(m.s)+'</div></div><span style="color:var(--mut);font-size:18px">‹</span></div>').join('')+'</div>';

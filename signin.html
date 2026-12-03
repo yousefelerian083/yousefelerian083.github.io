@@ -9,11 +9,11 @@ async function cb(r){const p=r&&r.credential&&jwt(r.credential);if(!p||String(p.
  $('m').textContent='ثواني...';try{const x=await fetch(SURL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:r.credential,mint:1})});const j=await x.json();if(!j.sess)throw 0;
  const u='yousefhub://auth?t='+encodeURIComponent(j.sess)+'&x='+j.exp;$('back').href=u;$('back').style.display='';$('m').textContent='تم. لو مارجعش تلقائي اضغط الزر.';location.href=u}catch(e){$('m').textContent='حصلت مشكلة في الاتصال. جرّب تاني.'}}
 const RU='https://yousefelerian083.github.io/signin.html';
-function startAuth(){const n=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());try{sessionStorage.setItem('hn',n);localStorage.setItem('hn',n)}catch(e){}
+function startAuth(){const n='n'+Date.now()+'.'+(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));try{sessionStorage.setItem('hn',n);localStorage.setItem('hn',n)}catch(e){}
  location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+CID+'&response_type=id_token&scope='+encodeURIComponent('openid email profile')+'&redirect_uri='+encodeURIComponent(RU)+'&nonce='+encodeURIComponent(n)+'&prompt=select_account'}
 $('b').innerHTML='<a class="b" id="go" href="#" style="display:inline-block">سجّل بحساب Google</a>';$('go').onclick=e=>{e.preventDefault();startAuth()};
 (function(){const h=new URLSearchParams(location.hash.slice(1));const t=h.get('id_token');if(!t){if(h.get('error'))$('m').textContent='Google رجّع خطأ: '+h.get('error');return}
  history.replaceState(null,'',location.pathname);const p=jwt(t),n=sessionStorage.getItem('hn')||localStorage.getItem('hn');
- if(!p||!n||p.nonce!==n){$('m').textContent='الجلسة مش متطابقة. اضغط الزر وجرّب تاني.';return}
+ const m=/^n(\d+)\./.exec(p&&p.nonce||''),fresh=m&&Math.abs(Date.now()-(+m[1]))<15*60*1000;if(!p||!(p.nonce===n||fresh)){$('m').textContent='الجلسة مش متطابقة. اضغط الزر وجرّب تاني.';return}
  $('go').style.display='none';cb({credential:t})})();
 </script></body></html>

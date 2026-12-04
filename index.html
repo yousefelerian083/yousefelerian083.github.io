@@ -248,12 +248,47 @@ function route(){if(!authed())return;const m=$('app');m.style.animation='none';v
  $('bk').style.display=p[0]?'grid':'none';$('blh').style.display=p[0]==='stock'?'grid':'none';document.querySelector('header').style.display='';if(p[0]==='stock')return viewStock();if(p[0]==='habits')return viewHabits(p[1]);if(p[0]==='goals')return viewGoals(p[1]);if(p[0]==='expenses')return viewExpenses();if(p[0]==='leave')return p[1]?viewLeaveLog():viewLeave();if(p[0]==='hub')return viewHub(p[1]);if(p[0]==='debts')return p[1]?viewDebt(p[1]):viewDebts();if(p[0]==='gam')return viewGam();if(p[0]==='timer')return viewTimer();if(p[0]==='notes')return viewNotes();if(p[0]==='study')return viewStudy();if(p[0]==='today')return viewToday();if(p[0]==='review')return viewReview();if(p[0]==='week')return viewWeek();if(p[0]==='search')return viewSearch();if(p[0]==='cards')return viewCards(p[1]);if(p[0]==='books')return viewBooks(p[1],p[2]);if(p[0]==='quiz')return qzStart(p[1],p[2]);if(p[0]==='journal')return viewJournal(p[1]);if(p[0]==='settings')return viewSettings();home()}
 function art(k){return k==='night'?'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><path d="M120 30a32 32 0 1020 46 26 26 0 01-20-46z" fill="#fde68a"/></g><circle cx="60" cy="40" r="2.5" fill="#fff"/><circle cx="90" cy="20" r="2" fill="#fff"/><circle cx="30" cy="70" r="2" fill="#fff"/><circle cx="140" cy="100" r="2.5" fill="#fff"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.14)"/></svg>':'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><circle cx="110" cy="50" r="28" fill="#fde68a"/><circle cx="110" cy="50" r="40" fill="#fde68a" opacity=".25"/></g><path d="M20 90c0-12 10-18 20-14 4-10 22-10 26 2 12-2 20 8 14 18H26c-6 0-6-4-6-6z" fill="#fff" opacity=".85"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.18)"/></svg>'}
 function stockBell(){try{$('sf').contentWindow.show('notif')}catch(e){toast('افتح Stock الأول')}}
-function viewStock(){$('ttl').textContent='Stock';let t='';try{const k=JSON.parse(localStorage.getItem('hub_tok')||'null');if(k&&k.t&&k.exp>Date.now()/1000)t='#t='+encodeURIComponent(k.t)+'&x='+k.exp}catch(e){}
+function stockSrc(){let t='';try{const k=JSON.parse(localStorage.getItem('hub_tok')||'null');if(k&&k.t&&k.exp>Date.now()/1000)t='#t='+encodeURIComponent(k.t)+'&x='+k.exp}catch(e){}return '/stock/?embed=1'+t}
+function stockWatch(){const f=$('sf');if(!f)return;clearTimeout(window._swT);f._ok=false;
+ window._swT=setTimeout(()=>{const b=$('sbad');if(b&&f&&!f._ok)b.style.display='block'},9000);
+ f.onload=()=>{let ok=false;try{const d=f.contentDocument;ok=!!(d&&d.body&&(d.body.innerText||'').trim().length>2);if(ok){const st=d.createElement('style');st.textContent='header{display:none!important}body{padding-top:0!important}';d.head.appendChild(st)}}catch(e){ok=false}
+  if(ok){f._ok=true;clearTimeout(window._swT);const b=$('sbad');if(b)b.style.display='none'}
+  else{const b=$('sbad');if(b)b.style.display='block'}};
+ f.onerror=()=>{const b=$('sbad');if(b)b.style.display='block'};}
+function stockRetry(){const b=$('sbad');if(b)b.style.display='none';const f=$('sf');if(f){const src=f.getAttribute('data-src')||stockSrc();f.src='about:blank';setTimeout(()=>{f.src=src;stockWatch()},80)}else{viewStock()}}
+function stockTab(){try{window.open(stockSrc(),'_blank')}catch(e){toast('مش قادر أفتح تاب جديد')}}
+function viewStock(){$('ttl').textContent='Stock';
  const hh=document.querySelector('header').offsetHeight||0,nb=$('nav').offsetHeight||64;
- $('app').innerHTML='<iframe id="sf" allow="camera; clipboard-read; clipboard-write" src="/stock/?embed=1'+t+'" style="position:fixed;top:'+hh+'px;left:0;right:0;bottom:'+nb+'px;width:100%;height:calc(100% - '+hh+'px - '+nb+'px);border:0;z-index:4;background:var(--bg)"></iframe>';const f=$('sf');if(f)f.onload=()=>{try{const d=f.contentDocument,st=d.createElement('style');st.textContent='header{display:none!important}body{padding-top:0!important}';d.head.appendChild(st)}catch(e){}};}
+ const off=(typeof navigator!=='undefined')&&navigator.onLine===false;
+ $('app').innerHTML='<div id="soff" style="display:'+(off?'flex':'none')+';position:fixed;top:'+hh+'px;left:0;right:0;z-index:6;align-items:center;gap:8px;padding:9px 12px;background:#fef3c7;color:#92400e;font-size:12px;line-height:1.6;border-bottom:1px solid #f59e0b">مفيش نت — Stock بيفتح من النسخة المحفوظة، وأي تعديل هيتزامن أول ما النت يرجع.</div>'
+ +'<iframe id="sf" allow="camera; clipboard-read; clipboard-write" src="'+stockSrc()+'" data-src="'+stockSrc()+'" style="position:fixed;top:'+hh+'px;left:0;right:0;bottom:'+nb+'px;width:100%;height:calc(100% - '+hh+'px - '+nb+'px);border:0;z-index:4;background:var(--bg)"></iframe>'
+ +'<div id="sbad" style="display:none;position:fixed;top:'+(hh+12)+'px;left:14px;right:14px;z-index:8;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 12px 34px rgba(0,0,0,.2)">'
+   +'<b style="font-size:15px">مش قادر أفتح Stock دلوقتي</b>'
+   +'<div style="font-size:13px;color:var(--mut);line-height:1.8;margin:6px 0 12px">لو النت قطع، جرّب تاني بعد ما يرجع. بيانات Stock المحفوظة على التليفون مش بتضيع.</div>'
+   +'<button class="btn" onclick="stockRetry()">إعادة المحاولة</button>'
+   +'<button class="btn s" onclick="stockTab()">افتح Stock في تاب</button></div>';
+ stockWatch();}
 function clockTick(){const el=$('hclk');if(!el)return;const n=new Date();const t=n.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});const m=/^(.*?)\s*(\S+)$/.exec(t);el.innerHTML=m?('<span>'+m[1]+'</span> <span style="font-size:15px;font-weight:600;opacity:.7">'+m[2]+'</span>'):t}
 setInterval(clockTick,1000);
-function stockSummary(){try{const raw=localStorage.getItem('stock_items');if(!raw)return null;const items=JSON.parse(raw);if(!Array.isArray(items)||!items.length)return null;let cfg={};try{cfg=JSON.parse(localStorage.getItem('stock_cfg')||'{}')||{}}catch(e){}const am=Math.min(12,Math.max(1,+cfg.am||3)),n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),addM=(d,m)=>{const x=new Date(d.getTime()),day=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()<day)x.setDate(0);return x},win=addM(t0,am);let exp=0,soon=0,total=0;items.forEach(i=>{if(!i||!i.exp)return;const e=new Date(String(i.exp)+'T00:00:00');if(isNaN(e))return;total++;if(e<t0)exp++;else if(e<=win)soon++});return{exp,soon,total,am}}catch(e){return null}}
+function netBanner(){const b=document.getElementById('soff');if(!b)return;b.style.display=navigator.onLine===false?'flex':'none'}
+try{addEventListener('online',netBanner);addEventListener('offline',netBanner)}catch(e){}
+function stockSummary(){try{
+ let cfg={};try{cfg=JSON.parse(localStorage.getItem('stock_cfg')||'{}')||{}}catch(e){}
+ const am=Math.min(12,Math.max(1,+cfg.am||3));
+ /* the Stock app writes its own live summary on every change: use it, it is what he actually sees there */
+ try{const s=JSON.parse(localStorage.getItem('stock_sum')||'null');
+   if(s&&typeof s.exp==='number'&&s.at&&(Date.now()-s.at)<120*864e5){const o={exp:+s.exp||0,soon:+s.soon||0,total:+s.total||0,am:am,live:1};return (o.exp||o.soon)?o:null}}catch(e){}
+ const raw=localStorage.getItem('stock_items');if(!raw)return null;const items=JSON.parse(raw);if(!Array.isArray(items)||!items.length)return null;
+ let dels=[];try{dels=JSON.parse(localStorage.getItem('stock_dels')||'[]')||[]}catch(e){}
+ const dset={};(Array.isArray(dels)?dels:[]).forEach(x=>{dset[String(x)]=1});
+ const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),addM=(d,m)=>{const x=new Date(d.getTime()),day=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()<day)x.setDate(0);return x},win=addM(t0,am);
+ let exp=0,soon=0,total=0;
+ items.forEach(i=>{if(!i||!i.exp)return;
+  if(i.del||i.deleted||i.archived||i.trash||dset[String(i.id)])return;
+  const q=(i.qty===undefined||i.qty===null||i.qty==='')?1:+i.qty;if(!(q>0))return;
+  const e=new Date(String(i.exp)+'T00:00:00');if(isNaN(e))return;
+  total++;if(e<t0)exp++;else if(e<=win)soon++});
+ return (exp||soon)?{exp,soon,total,am}:null}catch(e){return null}}
 /* HOME layout: change these two lists to reorder the Home page. core = big tiles, extra = small tools below. */
 const HOME_CORE=['stock','books','expenses'];
 const HOME_EXTRA=['study','cards','timer','today','review','week','habits','goals','notes','journal'];

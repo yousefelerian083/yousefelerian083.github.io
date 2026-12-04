@@ -201,7 +201,6 @@ const NAV=[['','الرئيسية','<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9
  $('nav').innerHTML=NAV.map(n=>{const key=n[0];let on=false;if(key==='')on=p==='';else if(key==='settings')on=p==='settings';else if(key.indexOf('hub/')===0)on=(p==='hub'&&sub===key.slice(4));else on=(p===key);
   return `<button class="${on?'on':''}" onclick="go('${key}')"><svg viewBox="0 0 24 24">${n[2]}</svg>${n[1]}</button>`}).join('')}
 function greet(){const h=new Date().getHours();return h>=5&&h<12?['صباح الخير يا يوسف','day']:h<17&&h>=12?['نهارك سعيد يا يوسف','day']:h<21&&h>=17?['مساء الخير يا يوسف','eve']:['ليلة سعيدة يا يوسف','night']}
-function stockStats(){try{const it=JSON.parse(localStorage.getItem('stock_items')||'null');if(!Array.isArray(it))return null;let am=3;try{am=Math.min(12,Math.max(1,+(JSON.parse(localStorage.getItem('stock_cfg')||'{}').am)||3))}catch(e){}const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),lim=new Date(t);lim.setUTCMonth(lim.getUTCMonth()+am);let r=0,y=0,g=0;it.forEach(i=>{if(!i||!i.exp)return;const e=Date.parse(i.exp+'T00:00:00Z');if(isNaN(e))return;if(e<t||(e-t)/864e5<=3)r++;else if(e<=+lim)y++;else g++});return{r,y,g,n:it.length}}catch(e){return null}}
 function booksPct(){const d=done();let a=0,b=0;BOOKS.forEach(k=>k.chapters.forEach((_,i)=>{b++;if(d[k.id+'-'+i])a++}));return{a,b,p:b?Math.round(a*100/b):0}}
 const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const EMPTY='<div class="empty"><svg viewBox="0 0 120 90" fill="none"><rect x="26" y="14" width="68" height="62" rx="10" fill="rgba(124,58,237,.12)" stroke="#7c3aed" stroke-width="3"/><path d="M40 34h40M40 46h40M40 58h22" stroke="#7c3aed" stroke-width="3" stroke-linecap="round"/><circle cx="96" cy="70" r="10" fill="#06b6d4"/><path d="M92 70h8M96 66v8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><div>';
@@ -245,10 +244,10 @@ window.syncNowUI=function(){syncNow(true).then(()=>{toast('تمت المزامن
 function goBack(){const p=(location.hash.replace(/^#\/?/,'')||'').split('/');let t='';if(p[1]&&['books','journal','habits','goals'].indexOf(p[0])>=0)t=p[0];go(t)}
 function go(h){location.hash=h?'#/'+h:'#/'}
 function route(){if(!authed())return;const m=$('app');m.style.animation='none';void m.offsetWidth;m.style.animation='';const p=(location.hash.replace(/^#\/?/,'')||'').split('/');$('lockbtn').classList.add('hide');window.scrollTo(0,0);navRender();
- $('bk').style.display=p[0]?'grid':'none';$('blh').style.display=p[0]==='stock'?'grid':'none';document.querySelector('header').style.display='';if(p[0]==='stock')return viewStock();if(p[0]==='habits')return viewHabits(p[1]);if(p[0]==='goals')return viewGoals(p[1]);if(p[0]==='expenses')return viewExpenses();if(p[0]==='leave')return p[1]?viewLeaveLog():viewLeave();if(p[0]==='hub')return viewHub(p[1]);if(p[0]==='debts')return p[1]?viewDebt(p[1]):viewDebts();if(p[0]==='gam')return viewGam();if(p[0]==='timer')return viewTimer();if(p[0]==='notes')return viewNotes();if(p[0]==='study')return viewStudy();if(p[0]==='today')return viewToday();if(p[0]==='review')return viewReview();if(p[0]==='week')return viewWeek();if(p[0]==='search')return viewSearch();if(p[0]==='cards')return viewCards(p[1]);if(p[0]==='books')return viewBooks(p[1],p[2]);if(p[0]==='quiz')return qzStart(p[1],p[2]);if(p[0]==='journal')return viewJournal(p[1]);if(p[0]==='settings')return viewSettings();home()}
+ $('bk').style.display=p[0]?'grid':'none';$('blh').style.display=p[0]==='stock'?'grid':'none';document.querySelector('header').style.display='';if(p[0]==='stock')return viewStock(p[1]);if(p[0]==='habits')return viewHabits(p[1]);if(p[0]==='goals')return viewGoals(p[1]);if(p[0]==='expenses')return viewExpenses();if(p[0]==='leave')return p[1]?viewLeaveLog():viewLeave();if(p[0]==='hub')return viewHub(p[1]);if(p[0]==='debts')return p[1]?viewDebt(p[1]):viewDebts();if(p[0]==='gam')return viewGam();if(p[0]==='timer')return viewTimer();if(p[0]==='notes')return viewNotes();if(p[0]==='study')return viewStudy();if(p[0]==='today')return viewToday();if(p[0]==='review')return viewReview();if(p[0]==='week')return viewWeek();if(p[0]==='search')return viewSearch();if(p[0]==='cards')return viewCards(p[1]);if(p[0]==='books')return viewBooks(p[1],p[2]);if(p[0]==='quiz')return qzStart(p[1],p[2]);if(p[0]==='journal')return viewJournal(p[1]);if(p[0]==='settings')return viewSettings();home()}
 function art(k){return k==='night'?'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><path d="M120 30a32 32 0 1020 46 26 26 0 01-20-46z" fill="#fde68a"/></g><circle cx="60" cy="40" r="2.5" fill="#fff"/><circle cx="90" cy="20" r="2" fill="#fff"/><circle cx="30" cy="70" r="2" fill="#fff"/><circle cx="140" cy="100" r="2.5" fill="#fff"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.14)"/></svg>':'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><circle cx="110" cy="50" r="28" fill="#fde68a"/><circle cx="110" cy="50" r="40" fill="#fde68a" opacity=".25"/></g><path d="M20 90c0-12 10-18 20-14 4-10 22-10 26 2 12-2 20 8 14 18H26c-6 0-6-4-6-6z" fill="#fff" opacity=".85"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.18)"/></svg>'}
 function stockBell(){try{$('sf').contentWindow.show('notif')}catch(e){toast('افتح Stock الأول')}}
-function stockSrc(){let t='';try{const k=JSON.parse(localStorage.getItem('hub_tok')||'null');if(k&&k.t&&k.exp>Date.now()/1000)t='#t='+encodeURIComponent(k.t)+'&x='+k.exp}catch(e){}return '/stock/?embed=1'+t}
+function stockSrc(v){let t='';try{const k=JSON.parse(localStorage.getItem('hub_tok')||'null');if(k&&k.t&&k.exp>Date.now()/1000)t='#t='+encodeURIComponent(k.t)+'&x='+k.exp}catch(e){}const q=v?('&view='+(v==='exp'?'red':v)):'';return '/stock/?embed=1'+q+t}
 function stockWatch(){const f=$('sf');if(!f)return;clearTimeout(window._swT);f._ok=false;
  window._swT=setTimeout(()=>{const b=$('sbad');if(b&&f&&!f._ok)b.style.display='block'},9000);
  f.onload=()=>{let ok=false;try{const d=f.contentDocument;ok=!!(d&&d.body&&(d.body.innerText||'').trim().length>2);if(ok){const st=d.createElement('style');st.textContent='header{display:none!important}body{padding-top:0!important}';d.head.appendChild(st)}}catch(e){ok=false}
@@ -257,11 +256,11 @@ function stockWatch(){const f=$('sf');if(!f)return;clearTimeout(window._swT);f._
  f.onerror=()=>{const b=$('sbad');if(b)b.style.display='block'};}
 function stockRetry(){const b=$('sbad');if(b)b.style.display='none';const f=$('sf');if(f){const src=f.getAttribute('data-src')||stockSrc();f.src='about:blank';setTimeout(()=>{f.src=src;stockWatch()},80)}else{viewStock()}}
 function stockTab(){try{window.open(stockSrc(),'_blank')}catch(e){toast('مش قادر أفتح تاب جديد')}}
-function viewStock(){$('ttl').textContent='Stock';
+function viewStock(v){$('ttl').textContent='Stock';
  const hh=document.querySelector('header').offsetHeight||0,nb=$('nav').offsetHeight||64;
  const off=(typeof navigator!=='undefined')&&navigator.onLine===false;
  $('app').innerHTML='<div id="soff" style="display:'+(off?'flex':'none')+';position:fixed;top:'+hh+'px;left:0;right:0;z-index:6;align-items:center;gap:8px;padding:9px 12px;background:#fef3c7;color:#92400e;font-size:12px;line-height:1.6;border-bottom:1px solid #f59e0b">مفيش نت — Stock بيفتح من النسخة المحفوظة، وأي تعديل هيتزامن أول ما النت يرجع.</div>'
- +'<iframe id="sf" allow="camera; clipboard-read; clipboard-write" src="'+stockSrc()+'" data-src="'+stockSrc()+'" style="position:fixed;top:'+hh+'px;left:0;right:0;bottom:'+nb+'px;width:100%;height:calc(100% - '+hh+'px - '+nb+'px);border:0;z-index:4;background:var(--bg)"></iframe>'
+ +'<iframe id="sf" allow="camera; clipboard-read; clipboard-write" src="'+stockSrc(v)+'" data-src="'+stockSrc(v)+'" style="position:fixed;top:'+hh+'px;left:0;right:0;bottom:'+nb+'px;width:100%;height:calc(100% - '+hh+'px - '+nb+'px);border:0;z-index:4;background:var(--bg)"></iframe>'
  +'<div id="sbad" style="display:none;position:fixed;top:'+(hh+12)+'px;left:14px;right:14px;z-index:8;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 12px 34px rgba(0,0,0,.2)">'
    +'<b style="font-size:15px">مش قادر أفتح Stock دلوقتي</b>'
    +'<div style="font-size:13px;color:var(--mut);line-height:1.8;margin:6px 0 12px">لو النت قطع، جرّب تاني بعد ما يرجع. بيانات Stock المحفوظة على التليفون مش بتضيع.</div>'
@@ -275,20 +274,26 @@ try{addEventListener('online',netBanner);addEventListener('offline',netBanner)}c
 function stockSummary(){try{
  let cfg={};try{cfg=JSON.parse(localStorage.getItem('stock_cfg')||'{}')||{}}catch(e){}
  const am=Math.min(12,Math.max(1,+cfg.am||3));
- /* the Stock app writes its own live summary on every change: use it, it is what he actually sees there */
- try{const s=JSON.parse(localStorage.getItem('stock_sum')||'null');
-   if(s&&typeof s.exp==='number'&&s.at&&(Date.now()-s.at)<120*864e5){const o={exp:+s.exp||0,soon:+s.soon||0,total:+s.total||0,am:am,live:1};return (o.exp||o.soon)?o:null}}catch(e){}
- const raw=localStorage.getItem('stock_items');if(!raw)return null;const items=JSON.parse(raw);if(!Array.isArray(items)||!items.length)return null;
+ /* ONE source: the same live rows Stock lists, grouped by barcode exactly like Stock does.
+    No cached snapshot - a stale stock_sum is exactly what made Home say "1 منتهي" with an empty list. */
+ let items=[];try{items=JSON.parse(localStorage.getItem('stock_items')||'[]')||[]}catch(e){items=[]}
+ if(!Array.isArray(items))items=[];
  let dels=[];try{dels=JSON.parse(localStorage.getItem('stock_dels')||'[]')||[]}catch(e){}
- const dset={};(Array.isArray(dels)?dels:[]).forEach(x=>{dset[String(x)]=1});
- const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),addM=(d,m)=>{const x=new Date(d.getTime()),day=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()<day)x.setDate(0);return x},win=addM(t0,am);
- let exp=0,soon=0,total=0;
- items.forEach(i=>{if(!i||!i.exp)return;
-  if(i.del||i.deleted||i.archived||i.trash||dset[String(i.id)])return;
+ let tomb=[];try{tomb=JSON.parse(localStorage.getItem('stock_tomb')||'[]')||[]}catch(e){}
+ const dead={};(Array.isArray(dels)?dels:[]).forEach(x=>{dead[String(x)]=1});
+ (Array.isArray(tomb)?tomb:[]).forEach(x=>{if(x&&x.id)dead[String(x.id)]=1});
+ const n0=new Date(),t0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate());
+ const win=new Date(t0.getTime());win.setMonth(win.getMonth()+am);
+ const RANK={red:0,yel:1,grn:2};const g={};
+ items.forEach(i=>{if(!i||!i.exp)return;if(i.del||i.deleted||i.archived||i.trash||dead[String(i.id)])return;
   const q=(i.qty===undefined||i.qty===null||i.qty==='')?1:+i.qty;if(!(q>0))return;
   const e=new Date(String(i.exp)+'T00:00:00');if(isNaN(e))return;
-  total++;if(e<t0)exp++;else if(e<=win)soon++});
- return (exp||soon)?{exp,soon,total,am}:null}catch(e){return null}}
+  const k=i.barcode?String(i.barcode):'n:'+(i.name||'');
+  const c=e<t0?'red':(e<=win?'yel':'grn');
+  if(!(k in g)||RANK[c]<RANK[g[k]])g[k]=c});
+ let exp=0,soon=0,total=0;
+ for(const k in g){total++;if(g[k]==='red')exp++;else if(g[k]==='yel')soon++}
+ return (exp||soon)?{exp,soon,total,am,live:1}:null}catch(e){return null}}
 /* HOME layout: change these two lists to reorder the Home page. core = big tiles, extra = small tools below. */
 const HOME_CORE=['stock','books','expenses'];
 const HOME_EXTRA=['study','cards','timer','today','review','week','habits','goals','notes','journal'];
@@ -297,7 +302,10 @@ const HUBS={study:{t:'دراسة',s:'الكتب والمهام والكروت و
 function hubSub(id,def){try{const nf2=n=>Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:0});const t0=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
  if(id==='expenses'){const mm=t0.slice(0,7),a=JSON.parse(kvGet('x_'+mm)||'[]').filter(e=>!e.x&&e.t!=='in').reduce((s,e)=>s+(+e.a||0),0);return a?('مصروف الشهر '+nf2(a)+' ج.م'):def}
  if(id==='debts'&&typeof dbSummary==='function'){const d=dbSummary();return d.t?('عليا '+nf2(d.owe)+' · ليا '+nf2(d.due)):'مفيش ديون مسجلة'}
- if(id==='gam'&&typeof gamSummary==='function'){const g=gamSummary();return g.n?('قسط الشهر '+nf2(g.monthly)+' ج.م · '+nf2(g.n)+' جمعية'):def}
+ if(id==='gam'&&typeof gamSummary==='function'){const g=gamSummary();if(!g.n)return def;
+   if(g.over>0)return 'متأخر '+nf2(g.over)+' قسط ('+nf2(g.overAmt)+' ج.م)';
+   if(g.collect>0)return 'هتقبض الشهر ده '+nf2(g.collect)+' ج.م';
+   return 'قسط الشهر '+nf2(g.monthly)+' ج.م · '+nf2(g.n)+' جمعية'}
  if(id==='study'&&typeof sT==='function'){const n=sT().filter(x=>!x.x&&!x.done).length;return n?(nf2(n)+' مهمة مفتوحة'):'مفيش مهام مفتوحة'}
  if(id==='cards'&&typeof kC==='function'){const n=kC().filter(c=>!c.x&&(!c.due||c.due<=t0)).length;return n?(nf2(n)+' كارت مستحق'):'مفيش مستحق النهاردة'}
  if(id==='timer'){const fm=(JSON.parse(kvGet('f_log')||'[]')||[]).filter(x=>!x.x&&x.d===t0).reduce((s,x)=>s+(+x.m||0),0);return fm?('تركيز النهاردة '+nf2(fm)+' دقيقة'):def}
@@ -335,7 +343,7 @@ function home(){$('ttl').textContent='Yousef Hub';const g=greet();
  const gl=homeGlance();
  h+='<div class="card" style="padding:14px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px"><b style="font-size:15px">نظرة سريعة</b><button onclick="go(\'hub/day\')" style="background:none;border:0;color:var(--pr);font:inherit;font-size:13px;font-weight:700">يومي \u2039</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:9px">'+gl.tiles.map(t=>'<button onclick="'+t.fn+'" style="background:var(--bg);border:1px solid var(--bd);border-radius:16px;padding:10px 3px;font:inherit;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:3px"><b style="font-size:18px;color:'+t.c+'">'+t.v+'</b><span style="font-size:10.5px;color:var(--mut)">'+t.l+'</span></button>').join('')+'</div></div>';
  const ss=stockSummary();
- if(ss&&(ss.exp||ss.soon))h+='<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'stock\')"><span class="sr" style="background:linear-gradient(135deg,#2563eb,#06b6d4)">'+((typeof IC!=='undefined'&&IC.stock)||'')+'</span><div style="flex:1"><b style="font-size:14px">صلاحيات الأصناف</b><div style="font-size:12px;color:var(--mut)">'+(ss.exp?ss.exp+' منتهي':'')+(ss.exp&&ss.soon?' · ':'')+(ss.soon?ss.soon+' قرب ينتهي خلال '+ss.am+' شهر':'')+'</div></div><span style="color:var(--mut)">\u2039</span></div>';
+ if(ss&&(ss.exp||ss.soon))h+='<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\''+(ss.exp?'stock/exp':'stock')+'\')"><span class="sr" style="background:linear-gradient(135deg,#2563eb,#06b6d4)">'+((typeof IC!=='undefined'&&IC.stock)||'')+'</span><div style="flex:1"><b style="font-size:14px">صلاحيات الأصناف</b><div style="font-size:12px;color:var(--mut)">'+(ss.exp?ss.exp+' منتهي':'')+(ss.exp&&ss.soon?' · ':'')+(ss.soon?ss.soon+' قرب ينتهي خلال '+ss.am+' شهر':'')+'</div></div><span style="color:var(--mut)">\u2039</span></div>';
  if(gl.habits.length)h+='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><b style="font-size:14px">عادات النهاردة</b><button onclick="go(\'habits\')" style="background:none;border:0;color:var(--pr);font:inherit;font-size:12px;font-weight:700">الكل \u2039</button></div>'+gl.habits.slice(0,4).map(x=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)"><button onclick="homeHabTog(\''+x.id+'\')" aria-label="تم" style="width:34px;height:34px;border-radius:50%;border:2px solid '+x.c+';background:transparent;flex:none"></button><span style="flex:1;font-size:14px">'+esc(x.e+' '+x.n)+'</span></div>').join('')+'</div>';
  if(gl.read)h+='<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'books\')"><span class="sr" style="background:linear-gradient(135deg,#7c3aed,#ec4899)">'+((typeof IC!=='undefined'&&IC.books)||'')+'</span><div style="flex:1"><b style="font-size:14px">كمّل من حيث وقفت</b><div style="font-size:12px;color:var(--mut)">آخر فصل كنت بتقراه</div></div><span style="color:var(--mut)">\u2039</span></div>';
  const lv=(typeof leaveCalc==='function')?leaveCalc():null;

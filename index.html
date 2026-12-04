@@ -103,11 +103,53 @@ function toast(m){const t=document.createElement('div');t.className='toast';t.te
 
 /* dates: everything numeric shows Egyptian order d/m/yyyy */
 function dfmt(v){if(!v)return '';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));if(!m)return String(v);return (+m[3])+'/'+(+m[2])+'/'+m[1]}
-function dateEcho(inp){if(!inp||inp.type!=='date')return;try{if(inp.getAttribute('lang')!=='ar-EG')inp.setAttribute('lang','ar-EG')}catch(e){}let s=inp.nextElementSibling;if(!s||!s.classList||!s.classList.contains('dch')){s=document.createElement('div');s.className='dch';s.style.cssText='font-size:12px;color:var(--mut);margin:-6px 4px 10px';inp.parentNode.insertBefore(s,inp.nextSibling)}const f=dfmt(inp.value);s.textContent=f?'المقصود: '+f+' (يوم/شهر/سنة)':'';s.style.display=f?'block':'none'}
+function dateEcho(inp){if(!inp||inp.type!=='date'||inp.hasAttribute('data-dm'))return;try{if(inp.getAttribute('lang')!=='ar-EG')inp.setAttribute('lang','ar-EG')}catch(e){}let s=inp.nextElementSibling;if(!s||!s.classList||!s.classList.contains('dch')){s=document.createElement('div');s.className='dch';s.style.cssText='font-size:12px;color:var(--mut);margin:-6px 4px 10px';inp.parentNode.insertBefore(s,inp.nextSibling)}const f=dfmt(inp.value);s.textContent=f?'المقصود: '+f+' (يوم/شهر/سنة)':'';s.style.display=f?'block':'none'}
+/* ---- custom d/m/yyyy control: native date inputs follow the phone locale, so every date field becomes three selects in d/m/yyyy order ---- */
+const DM_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const dmP=n=>String(n).padStart(2,'0');
+const dmDays=(y,m)=>new Date(y,m,0).getDate();
+const dmSty='flex:1;min-width:0;padding:12px 6px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;text-align:center';
+function dmOpts(arr,val){return arr.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(val)?' selected':'')+'>'+o[1]+'</option>').join('')}
+function dmSet(inp,iso){try{const w=inp._dmw;if(!w)return;const isM=inp.type==='month';const now=new Date();
+  let y=iso&&iso.length>=7?+iso.slice(0,4):now.getFullYear(),mo=iso&&iso.length>=7?+iso.slice(5,7):now.getMonth()+1,d=(!isM&&iso&&iso.length>=10)?+iso.slice(8,10):now.getDate();
+  const sd=w.querySelector('.dm-d'),sm=w.querySelector('.dm-m'),sy=w.querySelector('.dm-y');
+  if(sy&&!Array.prototype.some.call(sy.options,o=>+o.value===y)){const o=document.createElement('option');o.value=y;o.textContent=y;sy.appendChild(o);Array.prototype.sort.call(sy.options,(a,b)=>a.value-b.value)}
+  if(sd)sd.value=d;if(sm)sm.value=mo;if(sy)sy.value=y;inp.setAttribute('data-dm-iso',inp.value)}catch(e){}}
+function dmBuild(inp){try{
+  const isM=inp.type==='month',iso=inp.value||'',now=new Date();
+  let y=iso.length>=7?+iso.slice(0,4):now.getFullYear(),mo=iso.length>=7?+iso.slice(5,7):now.getMonth()+1,d=(!isM&&iso.length>=10)?+iso.slice(8,10):now.getDate();
+  const years=[];for(let i=now.getFullYear()-6;i<=now.getFullYear()+8;i++)years.push([i,i]);
+  if(!years.some(x=>x[0]===y)){years.push([y,y]);years.sort((a,b)=>a[0]-b[0])}
+  const w=document.createElement('div');w.className='dmw';w.style.cssText='display:flex;gap:6px;direction:rtl;margin-bottom:8px';
+  w.innerHTML=(isM?'':'<select class="dm-d" aria-label="اليوم" style="'+dmSty+'">'+dmOpts(Array.from({length:31},(_,i)=>[i+1,i+1]),d)+'</select>')
+   +'<select class="dm-m" aria-label="الشهر" style="'+dmSty+'">'+dmOpts(DM_M.map((n,i)=>[i+1,n]),mo)+'</select>'
+   +'<select class="dm-y" aria-label="السنة" style="'+dmSty+'">'+dmOpts(years,y)+'</select>';
+  inp.parentNode.insertBefore(w,inp);
+  const cap=document.createElement('div');cap.className='dmcap';cap.style.cssText='font-size:12px;color:var(--mut);margin:-2px 4px 10px';
+  w.parentNode.insertBefore(cap,w.nextSibling);
+  inp.style.display='none';inp.setAttribute('data-dm','1');inp.setAttribute('data-dm-iso',iso);inp._dmw=w;
+  const sync=()=>{const sd=w.querySelector('.dm-d'),sm=w.querySelector('.dm-m'),sy=w.querySelector('.dm-y');
+    const yy=+sy.value,mm=+sm.value,max=dmDays(yy,mm);let dd=sd?+sd.value:1;
+    if(sd&&dd>max){dd=max;sd.value=max}
+    const v=isM?(yy+'-'+dmP(mm)):(yy+'-'+dmP(mm)+'-'+dmP(dd));
+    const dt=new Date(yy,mm-1,dd);
+    cap.textContent=isM?(DM_M[mm-1]+' '+yy):(dt.toLocaleDateString('ar-EG',{weekday:'long'})+' · '+dmP(dd)+'/'+dmP(mm)+'/'+yy);
+    if(inp.value!==v){inp.value=v;inp.setAttribute('data-dm-iso',v);try{inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
+    else inp.setAttribute('data-dm-iso',v)};
+  w.addEventListener('change',sync);sync();
+}catch(e){}}
+function dmifyAll(){try{
+  document.querySelectorAll('input[type=date],input[type=month]').forEach(inp=>{
+    if(!inp.hasAttribute('data-dm')){dmBuild(inp);return}
+    const last=inp.getAttribute('data-dm-iso')||'';
+    if(inp.value!==last){const v=inp.value;dmSet(inp,v);inp.setAttribute('data-dm-iso',v);const cap=inp._dmw&&inp._dmw.nextSibling;
+      if(cap&&cap.className==='dmcap'&&v.length>=10){const yy=+v.slice(0,4),mm=+v.slice(5,7),dd=+v.slice(8,10);cap.textContent=new Date(yy,mm-1,dd).toLocaleDateString('ar-EG',{weekday:'long'})+' · '+dmP(dd)+'/'+dmP(mm)+'/'+yy}}
+  });
+}catch(e){}}
 function dateEchoAll(){try{document.querySelectorAll('input[type=date]').forEach(dateEcho)}catch(e){}}
 document.addEventListener('input',e=>{if(e.target&&e.target.type==='date')dateEcho(e.target)},true);
 document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')dateEcho(e.target)},true);
-let dchT=null;try{new MutationObserver(()=>{clearTimeout(dchT);dchT=setTimeout(dateEchoAll,90)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+let dchT=null;try{new MutationObserver(()=>{clearTimeout(dchT);dchT=setTimeout(()=>{dmifyAll();dateEchoAll()},60)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 const IC={
 stock:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6 8 14v20l16 8 16-8V14z"/><path d="M8 14l16 8 16-8M24 22v20"/></svg>',
 books:'<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10c6-2 12-2 18 2v28c-6-4-12-4-18-2zM42 10c-6-2-12-2-18 2v28c6-4 12-4 18-2z"/></svg>',
@@ -372,6 +414,6 @@ async function purgeJ(id,quiet){if(!quiet&&!confirm('تمسحها نهائي؟ �
 function exportJ(){const o={};Object.keys(KV).filter(k=>k.startsWith('j')).forEach(k=>o[k]=KV[k].v);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='journal-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 /* ---- start ---- */
 window.addEventListener('hashchange',route);
-if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),600000)}).catch(()=>{})}
+if('serviceWorker'in navigator){let rl=false,nav0=navigator.serviceWorker.controller?1:0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl&&nav0){rl=true;location.reload()}nav0=1});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),600000)}).catch(()=>{})}
 applyTheme();navRender();setEm();if(authed()){route();syncSoon()}else showGate();setTimeout(()=>$('splash').classList.add('out'),1100);setTimeout(()=>$('splash').remove(),1700);
 </script></body></html>

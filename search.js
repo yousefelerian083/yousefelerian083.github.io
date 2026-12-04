@@ -30,7 +30,11 @@ function sCollect(q){
     if(txt&&sLow(txt).indexOf(ql)>=0)out.push(sHit('مراجعة','calm',txt.slice(0,90),k.slice(2),"go('review')",1));
   });
   // books
-  if(typeof BOOKS!=='undefined'&&BOOKS){BOOKS.forEach(bk=>{if(sLow(bk.title).indexOf(ql)>=0)out.push(sHit('كتب','books',bk.title,'موضوع كامل',"go('books/"+bk.id+"')",3));(bk.chapters||[]).forEach((c,i)=>{if(sLow(c.t).indexOf(ql)>=0)out.push(sHit('كتب','books',c.t,bk.title,"go('books/"+bk.id+"/"+i+"')",2))})})}
+  if(typeof BOOKS!=='undefined'&&BOOKS){BOOKS.forEach(bk=>{if(sLow(bk.title).indexOf(ql)>=0)out.push(sHit('كتب','books',bk.title,'موضوع كامل',"go('books/"+bk.id+"')",3));(bk.chapters||[]).forEach((c,i)=>{const fn="go('books/"+bk.id+"/"+i+"')";
+   if(sLow(c.t).indexOf(ql)>=0){out.push(sHit('كتب','books',c.t,bk.title,fn,2));return}
+   const parts=[c.intro].concat(c.body||[]).concat(c.pts||[]);
+   for(const pt of parts){const t=String(pt||''),p2=sLow(t).indexOf(ql);if(p2>=0){const a=Math.max(0,p2-30),sn=(a>0?'…':'')+t.slice(a,p2+70).replace(/\s+/g,' ')+(t.length>p2+70?'…':'');out.push(sHit('كتب','books',c.t,sn,fn,1));break}}
+  })})}
   // journal (only while unlocked)
   try{if(typeof JD!=='undefined'&&JD){JD.forEach(e=>{if(e.del)return;if(sLow(e.x).indexOf(ql)>=0)out.push(sHit('مذكراتي','journal',String(e.x).slice(0,90),e.d,"go('journal/"+e.id+"')",2))})}}catch(e){}
   return out.sort((a,b)=>b.rank-a.rank).slice(0,40);

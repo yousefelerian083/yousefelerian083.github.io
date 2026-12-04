@@ -21,7 +21,7 @@ function sCollect(q){
   // expenses (all months)
   Object.keys(KV).forEach(k=>{
     if(!/^x_\d{4}-\d{2}$/.test(k))return;const m=k.slice(2);
-    sJ(k,[]).forEach(e=>{if(e.x)return;if(sLow(e.n).indexOf(ql)>=0)out.push(sHit('مصاريف','wallet',e.n||'مصروف',m+' · '+e.a,"go('expenses')",1))});
+    sJ(k,[]).forEach(e=>{if(e.x)return;if(sLow(e.n).indexOf(ql)>=0)out.push(sHit('مصاريف','wallet',e.n||'مصروف',(+m.slice(5,7))+'/'+m.slice(0,4)+' · '+e.a,"go('expenses')",1))});
   });
   // debts
   sJ('x_debts',[]).forEach(d=>{if(d.del)return;const nm=String(d.n||''),nt=String(d.n2||'');
@@ -32,7 +32,7 @@ function sCollect(q){
   Object.keys(KV).forEach(k=>{
     if(k.indexOf('r_')!==0)return;const r=sJ(k,null);if(!r||!r.at)return;
     const txt=[r.good,r.learn,r.next].filter(Boolean).join(' · ');
-    if(txt&&sLow(txt).indexOf(ql)>=0)out.push(sHit('مراجعة','calm',txt.slice(0,90),k.slice(2),"go('review')",1));
+    if(txt&&sLow(txt).indexOf(ql)>=0)out.push(sHit('مراجعة','calm',txt.slice(0,90),(typeof dfmt==='function'?dfmt(k.slice(2)):k.slice(2)),"go('review')",1));
   });
   // books
   if(typeof BOOKS!=='undefined'&&BOOKS){BOOKS.forEach(bk=>{if(sLow(bk.title).indexOf(ql)>=0)out.push(sHit('كتب','books',bk.title,'موضوع كامل',"go('books/"+bk.id+"')",3));(bk.chapters||[]).forEach((c,i)=>{const fn="go('books/"+bk.id+"/"+i+"')";

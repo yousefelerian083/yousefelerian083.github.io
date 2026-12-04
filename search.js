@@ -2,7 +2,7 @@
 let sq='';
 const sJ=(k,d)=>{try{const v=kvGet(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sLow=s=>String(s==null?'':s).toLowerCase();
-const SCOL={bulb:['#7c3aed','#f59e0b'],books:['#2563eb','#0891b2'],layers:['#7c3aed','#2563eb'],habit:['#f97316','#ec4899'],goal:['#2563eb','#06b6d4'],wallet:['#059669','#0891b2'],calm:['#0e7490','#22c55e'],journal:['#059669','#22c55e']};
+const SCOL={coin:['#b45309','#dc2626'],bulb:['#7c3aed','#f59e0b'],books:['#2563eb','#0891b2'],layers:['#7c3aed','#2563eb'],habit:['#f97316','#ec4899'],goal:['#2563eb','#06b6d4'],wallet:['#059669','#0891b2'],calm:['#0e7490','#22c55e'],journal:['#059669','#22c55e']};
 function sIcon(k){const c=SCOL[k]||['#64748b','#334155'],g=(typeof IC!=='undefined'&&IC[k])||'';return '<span class="sr" style="background:linear-gradient(135deg,'+c[0]+','+c[1]+')">'+g+'</span>'}
 function sHit(mod,icon,title,sub,fn,rank){return {mod,icon,title,sub,fn,rank:rank||0}}
 function sCollect(q){
@@ -20,9 +20,14 @@ function sCollect(q){
   });
   // expenses (all months)
   Object.keys(KV).forEach(k=>{
-    if(k.indexOf('x_')!==0||k==='x_budget')return;const m=k.slice(2);
+    if(!/^x_\d{4}-\d{2}$/.test(k))return;const m=k.slice(2);
     sJ(k,[]).forEach(e=>{if(e.x)return;if(sLow(e.n).indexOf(ql)>=0)out.push(sHit('مصاريف','wallet',e.n||'مصروف',m+' · '+e.a,"go('expenses')",1))});
   });
+  // debts
+  sJ('x_debts',[]).forEach(d=>{if(d.del)return;const nm=String(d.n||''),nt=String(d.n2||'');
+    if(sLow(nm).indexOf(ql)<0&&sLow(nt).indexOf(ql)<0)return;
+    const paid=(d.pays||[]).reduce((a,p)=>a+(+p.a||0),0),left=Math.max(0,Math.round(((+d.a||0)-paid)*100)/100),done=!!d.set||left<=0;
+    out.push(sHit('ديون','coin',(d.t==='owe'?'عليا لـ ':'ليا عند ')+nm,(done?'اتقفل':left.toLocaleString('ar-EG')+' ج.م فاضل')+(d.due?' · مستحق '+new Date(d.due+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'short'}):''),"go('debts/"+d.id+"')",2))});
   // reviews
   Object.keys(KV).forEach(k=>{
     if(k.indexOf('r_')!==0)return;const r=sJ(k,null);if(!r||!r.at)return;
@@ -41,7 +46,7 @@ function sCollect(q){
 }
 function sRes(q){
   const t=q.trim();
-  if(t.length<2)return '<div class="card" style="text-align:center;color:var(--mut)">اكتب حرفين على الأقل. البحث بيشمل الأفكار، المهام، الكروت، العادات، الأهداف، المصاريف، المراجعات، الكتب'+(typeof JD!=='undefined'&&JD?'، ومذكراتك المفتوحة':'')+'.</div>';
+  if(t.length<2)return '<div class="card" style="text-align:center;color:var(--mut)">اكتب حرفين على الأقل. البحث بيشمل الأفكار، المهام، الكروت، العادات، الأهداف، المصاريف، الديون، المراجعات، الكتب'+(typeof JD!=='undefined'&&JD?'، ومذكراتك المفتوحة':'')+'.</div>';
   const r=sCollect(t);
   if(!r.length)return '<div class="card" style="text-align:center;color:var(--mut)">مفيش نتيجة لـ "'+esc(t)+'". جرّب كلمة أقصر.</div>';
   const groups={};r.forEach(x=>{(groups[x.mod]=groups[x.mod]||[]).push(x)});

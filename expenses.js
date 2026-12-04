@@ -17,6 +17,30 @@ const inp='width:100%;padding:13px;border-radius:14px;border:1px solid var(--bd)
 function donut(parts,total){if(!total)return '';const r=40,L=2*Math.PI*r;let off=0,s='<svg width="120" height="120" viewBox="0 0 100 100" style="flex:none">';parts.forEach(p=>{const len=p.v/total*L;s+='<circle cx="50" cy="50" r="'+r+'" fill="none" stroke="'+p.c+'" stroke-width="16" stroke-dasharray="'+len+' '+(L-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 50 50)"/>';off+=len});return s+'</svg>'}
 const budcat=()=>{try{return JSON.parse(kvGet('x_budcat')||'{}')||{}}catch(e){return{}}};
 window.expCatBud=function(k){const b=budcat(),cur=+(b[k]||0);const v=prompt('حد شهري لفئة '+catOf(k)[2]+' (اكتب 0 أو سيب فاضي تلغي الحد)',cur?String(cur):'');if(v===null)return;const n=Math.max(0,+v||0);if(n)b[k]=n;else delete b[k];kvSet('x_budcat',JSON.stringify(b));viewExpenses();toast(n?'اتحفظ الحد':'اتلغى الحد')};
+function expTrend(m,spent){
+  const [y,mo]=m.split('-').map(Number);
+  const ms=[];for(let i=5;i>=0;i--){const d=new Date(y,mo-1-i,1);ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1))}
+  const outOf=k=>load(k).filter(e=>!e.x&&e.t!=='in');
+  const tots=ms.map(k=>outOf(k).reduce((s,e)=>s+e.a,0));
+  const mx=Math.max.apply(null,tots.concat([1])),curT=tots[5],prevT=tots[4];
+  let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>آخر 6 شهور</b>';
+  if(prevT>0){const d=curT-prevT,pct=Math.round(Math.abs(d)/prevT*100);
+    h+='<span style="font-size:12px;color:'+(d>0?'#dc2626':d<0?'#059669':'var(--mut)')+'">'+(d>0?'+':d<0?'−':'')+nf(Math.abs(d))+' ج.م ('+pct+'%)</span>'}
+  else h+='<span style="font-size:12px;color:var(--mut)">مفيش بيانات للشهر اللي فات</span>';
+  h+='</div><div style="display:flex;align-items:flex-end;gap:8px;height:92px;margin-top:12px;direction:ltr">'
+   +ms.map((k,i)=>{const v=tots[i],isCur=i===5;return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%">'
+     +'<div onclick="expJump(\''+k+'\')" title="'+nf(v)+' ج.م" style="width:100%;height:'+Math.max(3,Math.round(v/mx*62))+'px;border-radius:7px 7px 3px 3px;background:'+(v?(isCur?'linear-gradient(180deg,#0891b2,#155e75)':'#a5c9e8'):'var(--bd)')+';cursor:pointer"></div>'
+     +'<span style="font-size:10px;color:'+(isCur?'var(--tx)':'var(--mut)')+';font-weight:'+(isCur?'700':'400')+'">'+MN[+k.slice(5,7)-1].slice(0,3)+'</span></div>'}).join('')+'</div>';
+  const byC=k=>{const o={};outOf(k).forEach(e=>o[e.c]=(o[e.c]||0)+e.a);return o};
+  const a=byC(ms[5]),b=byC(ms[4]);let best=null;
+  Object.keys(a).forEach(k=>{const d=a[k]-(b[k]||0);if(d>0&&(!best||d>best.d))best={k:k,d:d}});
+  const dim=new Date(y,mo,0).getDate(),day=new Date().getDate();
+  if(m===today().slice(0,7)&&spent>0&&day>2){const proj=Math.round(spent/day*dim);
+    h+='<div style="font-size:12px;color:var(--mut);margin-top:11px">لو كملت بنفس المعدل: <b style="color:var(--tx)">~'+nf(proj)+' ج.م</b> الشهر ده</div>'}
+  if(best)h+='<div style="font-size:12px;color:var(--mut);margin-top:5px">أكبر زيادة: '+catOf(best.k)[1]+' '+catOf(best.k)[2]+' <b style="color:#dc2626">+'+nf(best.d)+'</b></div>';
+  h+='<div style="font-size:11px;color:var(--mut);margin-top:9px">اضغط على أي شهر تشوف تفاصيله.</div></div>';
+  return h}
+window.expJump=function(k){cur=k;viewExpenses()};
 window.viewExpenses=function(){$('ttl').textContent='مصاريف';const bc=budcat(),m=month(),all=load(m).filter(e=>!e.x),out=all.filter(e=>e.t!=='in'),inn=all.filter(e=>e.t==='in');
   const spent=out.reduce((s,e)=>s+e.a,0),inc=inn.reduce((s,e)=>s+e.a,0),bg=budget(),[y,mo]=m.split('-').map(Number);
   let h='<button class="back" onclick="go()">'+BACK+'رجوع</button>';
@@ -33,6 +57,7 @@ window.viewExpenses=function(){$('ttl').textContent='مصاريف';const bc=budc
     +(bg?'<div style="margin-top:12px;background:rgba(255,255,255,.13);border-radius:16px;padding:11px 13px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>الميزانية '+nf(bg)+'</span><b>'+pct+'% مستخدم</b></div><div style="height:10px;border-radius:8px;background:rgba(255,255,255,.22);margin:8px 0;overflow:hidden"><div style="height:10px;border-radius:8px;background:'+(pct>100?'#f87171':pct>=85?'#fbbf24':'#a7f3d0')+';width:'+Math.min(100,pct)+'%"></div></div><div style="display:flex;justify-content:space-between;font-size:13px"><span style="opacity:.85">'+(spent>bg?'عديت الميزانية بـ':'فاضل من الميزانية')+'</span><b>'+nf(Math.abs(bg-spent))+' ج.م</b></div></div>'
       :'<div onclick="expBudget()" style="margin-top:12px;background:rgba(255,255,255,.13);border-radius:16px;padding:12px 13px;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span style="font-size:13px">مفيش ميزانية محددة للشهر ده</span><b style="font-size:13px">حدّدها ›</b></div>')
     +'</div>';
+  h+=expTrend(m,spent);
   if(!all.length)h+='<div class="card" style="text-align:center;color:var(--mut)">مفيش حركات الشهر ده. سجّل أول مصروف بزرار +.</div>';
   else{const by={};out.forEach(e=>by[e.c]=(by[e.c]||0)+e.a);const parts=Object.keys(by).map(k=>({k,v:by[k],c:catOf(k)[3]})).sort((a,b)=>b.v-a.v);
     if(parts.length)h+='<div class="card"><b>حسب الفئة</b><div style="display:flex;gap:14px;align-items:center;margin-top:10px">'+donut(parts,spent)+'<div style="flex:1">'+parts.map(p=>{const lim=+(bc[p.k]||0),over=!!(lim&&p.v>lim);return '<div style="margin:4px 0"><div onclick="expCatBud(\''+p.k+'\')" style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><i style="width:10px;height:10px;border-radius:50%;background:'+p.c+'"></i><span style="flex:1">'+catOf(p.k)[1]+' '+catOf(p.k)[2]+'</span>'+(lim?'<span style="font-size:11px;color:'+(over?'#dc2626':'var(--mut)')+'">'+nf(p.v)+' / '+nf(lim)+'</span>':'<b>'+Math.round(p.v/spent*100)+'%</b>')+'</div>'+(lim?'<div style="height:5px;border-radius:4px;background:var(--bd);margin:4px 0 0 16px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,Math.round(p.v/lim*100))+'%;background:'+(over?'#dc2626':p.c)+';border-radius:4px"></div></div>':'')+'</div>'}).join('')+'</div></div>'+(parts.some(p=>bc[p.k])?'<div style="font-size:12px;color:var(--mut);margin-top:8px">اضغط على أي فئة تحدد لها حد شهري.</div>':'')+'</div>';

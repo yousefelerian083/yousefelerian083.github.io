@@ -68,6 +68,40 @@ const LS=o=>kvSet('w_leave',JSON.stringify(o));
 
 function holidaysFor(y){const o=L();const base=(HOL[y]||[]).filter(h=>o.skip.indexOf(h.d)<0);const extra=o.extra.filter(x=>!x.del&&String(x.d||'').slice(0,4)===String(y));return base.concat(extra.map(x=>({n:x.n,d:x.d,days:+x.days||1,manual:1})))}
 
+/* official balance for any year, so year close and auto-close use the same maths */
+function offFor(yy){const o=L();
+  const inY=x=>String(x.d||'').slice(0,4)===String(yy);
+  const start=o.start||T0(),refStart=(start.slice(0,4)===String(yy))?start:(yy+'-01-01');
+  const hols=holidaysFor(yy).filter(h=>h.d>=refStart&&h.d<=T0()&&h.d<=yy+'-12-31');
+  const holDays=hols.reduce((a,h)=>a+(+h.days||1),0);
+  const carryTot=o.carry.filter(c=>c.y<yy&&(c.kind!=='sec')).reduce((a,c)=>a+(+c.days||0),0);
+  const adjOff=o.adj.filter(x=>x.from==='off'&&inY(x)).reduce((a,x)=>a+(+x.days||0),0);
+  const takenOff=o.taken.filter(x=>x.from==='off'&&inY(x)).reduce((a,x)=>a+(+x.days||0),0);
+  const carrySec=o.carry.filter(c=>c.y<yy&&c.kind==='sec').reduce((a,c)=>a+(+c.days||0),0);
+  const adjSec=o.adj.filter(x=>x.from==='sec'&&inY(x)).reduce((a,x)=>a+(+x.days||0),0);
+  const takenSec=o.taken.filter(x=>x.from==='sec'&&inY(x)).reduce((a,x)=>a+(+x.days||0),0);
+  return{off:Math.round(((o.open.off||0)+carryTot+adjOff+holDays-takenOff)*10)/10,sec:Math.round(((o.open.sec||0)+carrySec+adjSec-takenSec)*10)/10,holDays:holDays,carryTot:carryTot,adjOff:adjOff,takenOff:takenOff}}
+/* carried days are used up first when he takes a day: show what is left of the old year */
+function carryBreak(o,yy){const tot=o.carry.filter(c=>c.y<yy&&(c.kind!=='sec')).reduce((a,c)=>a+(+c.days||0),0);
+  const taken=o.taken.filter(x=>x.from==='off'&&String(x.d||'').slice(0,4)===String(yy)).reduce((a,x)=>a+(+x.days||0),0);
+  const used=Math.min(Math.max(0,tot),Math.max(0,taken));return{tot:tot,used:used,left:Math.max(0,tot-used),byYear:o.carry.filter(c=>c.y<yy&&(c.kind!=='sec')).map(c=>({y:c.y,days:+c.days||0,auto:!!c.auto}))}}
+/* year end: the app only PROMPTS him with the summary screen, it never decides for him */
+function pendingCloseYear(){try{const o=L();if(!o.start)return null;const y=+T0().slice(0,4),prev=y-1;
+  if(+String(o.start).slice(0,4)>prev)return null;
+  if((o.closed||[]).some(c=>c.y===prev))return null;
+  if((o.skipClose||[]).indexOf(prev)>=0)return null;
+  if((o.carry||[]).some(c=>c.y===prev&&c.kind!=='sec'))return null;
+  return prev}catch(e){return null}}
+window.leaveAutoClose=pendingCloseYear;
+window.leaveUndoAuto=function(yy){window.leaveUndoClose(yy)};
+/* rest days for any year (they accumulate continuously) */
+function restFor(yy){const o=L(),t0=T0(),start=o.start||t0;const end=t0<yy+'-12-31'?t0:yy+'-12-31';
+  const span=Math.max(0,daysBetween(start,end)),weeks=Math.floor(span/7);
+  let overlap=0;if(weeks>0){holidaysFor(yy).filter(h=>h.d>=start&&h.d<=end).forEach(h=>{const dd=daysBetween(start,h.d);if(dd>=0&&dd%7===0)overlap++})}
+  const restEarn=Math.max(0,weeks-overlap);
+  const takenRest=o.taken.filter(x=>x.from==='rest'&&String(x.d||'').slice(0,4)<=String(yy)).reduce((a,x)=>a+(+x.days||0),0);
+  const adjRest=o.adj.filter(x=>x.from==='rest'&&String(x.d||'').slice(0,4)<=String(yy)).reduce((a,x)=>a+(+x.days||0),0);
+  return Math.round(((o.open.rest||0)+restEarn+adjRest-takenRest)*10)/10}
 function calc(){
   const o=L(),t0=T0(),y=+t0.slice(0,4),start=o.start||t0;
   const inYear=x=>String(x.d||'').slice(0,4)===String(y);
@@ -76,7 +110,8 @@ function calc(){
   const refStart=(start>'0000-01-01'&&start.slice(0,4)===String(y))?start:(y+'-01-01');
   const past=hols.filter(h=>h.d>=refStart&&h.d<=t0);
   const holDays=past.reduce((s,h)=>s+(+h.days||1),0);
-  const carryTot=o.carry.filter(c=>c.y<y).reduce((s,c)=>s+(+c.days||0),0);
+  const cb=carryBreak(o,y),carryTot=cb.tot;
+  const carrySecTot=o.carry.filter(c=>c.y<y&&c.kind==='sec').reduce((s,c)=>s+(+c.days||0),0);
   const takenOff=o.taken.filter(x=>x.from==='off'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
   const adjOff=o.adj.filter(x=>x.from==='off'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
   const off=Math.round(((o.open.off||0)+carryTot+adjOff+holDays-takenOff)*10)/10;
@@ -90,7 +125,9 @@ function calc(){
   /* secondary */
   const takenSec=o.taken.filter(x=>x.from==='sec'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
   const adjSec=o.adj.filter(x=>x.from==='sec'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
-  const sec=Math.round(((o.open.sec||0)+adjSec-takenSec)*10)/10;
+  const sec=Math.round(((o.open.sec||0)+carrySecTot+adjSec-takenSec)*10)/10;
+  const secUsed=Math.min(Math.max(0,carrySecTot),Math.max(0,takenSec));
+  const secCarryLeft=Math.max(0,carrySecTot-secUsed);
   /* next holiday + bridge suggestion */
   let upcoming=hols.filter(h=>h.d>=t0).sort((a,b)=>a.d<b.d?-1:1);
   if(!upcoming.length)upcoming=holidaysFor(y+1).sort((a,b)=>a.d<b.d?-1:1);
@@ -101,7 +138,7 @@ function calc(){
     if(!isHol(prev))bridge={d:prev,why:'قبل العطلة بيوم'};else if(!isHol(post))bridge={d:post,why:'بعد العطلة بيوم'}}
   const taken=o.taken.slice().sort((a,b)=>a.d<b.d?1:-1);
   const hist=taken.concat(o.adj.map(x=>(Object.assign({},x,{plus:1})))).sort((a,b)=>a.d<b.d?1:-1);
-  return{off:off,rest:rest,sec:sec,holDays:holDays,carryTot:carryTot,takenOff:takenOff,adjOff:adjOff,restEarn:restEarn,weeks:weeks,overlap:overlap,takenRest:takenRest,sec_taken:takenSec,hols:hols,upcoming:upcoming,next:next,bridge:bridge,hist:hist,start:start,year:y};
+  return{off:off,rest:rest,sec:sec,holDays:holDays,carryTot:carryTot,carryLeft:cb.left,carryUsed:cb.used,carryByYear:cb.byYear,carrySecTot:carrySecTot,secCarryLeft:secCarryLeft,takenOff:takenOff,adjOff:adjOff,restEarn:restEarn,weeks:weeks,overlap:overlap,takenRest:takenRest,sec_taken:takenSec,hols:hols,upcoming:upcoming,next:next,bridge:bridge,hist:hist,start:start,year:y};
 }
 window.leaveCalc=calc;
 
@@ -114,14 +151,20 @@ window.viewLeave=function(){
   $('ttl').textContent='إجازاتي';
   const c=calc();
   let h='<button class="back" onclick="go(\'hub/work\')">'+BACK+'رجوع</button>';
+  const pc=pendingCloseYear();
+  if(pc)h+='<div class="card" style="border:1px solid #f59e0b;background:rgba(245,158,11,.09)"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0;font-size:13px;line-height:1.7"><b>سنة '+pc+' خلصت</b><br>راجع ملخصها واختار إيه اللي ينتقل للسنة الجديدة.</div><button onclick="leaveCloseYear('+pc+')" style="flex:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border:0;border-radius:14px;padding:10px 13px;font:inherit;font-size:12px">شوف الملخص</button><button onclick="leaveSkipClose('+pc+')" style="flex:none;background:transparent;border:0;color:var(--mut);font:inherit;font-size:11px;padding:6px">مش دلوقتي</button></div></div>';
+  const lc=leaveLastClose();
+  if(lc)h+='<div class="card" style="border:1px solid #0891b2;background:rgba(8,145,178,.07)"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0;font-size:13px;line-height:1.7"><b>اتقفلت سنة '+lc.y+'</b><br>رسمي: '+(lc.parts.off.carry?'اتحوّل':'اتصفر')+' · ثانوي: '+(lc.parts.sec.carry?'اتحوّل':'اتصفر')+' · راحة: '+(lc.parts.rest.carry?'اتحوّلت':'اتصفرت')+'</div><button onclick="leaveUndoClose('+lc.y+')" style="flex:none;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:9px 12px;font:inherit;font-size:12px;color:var(--tx)">رجّعها</button></div></div>';
   /* main balances */
   h+='<div class="card" style="background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border:0;padding:16px">'
    +'<div style="font-size:12px;opacity:.9">الرصيد الرسمي المتبقي '+c.year+'</div>'
    +'<b style="font-size:36px;display:block;line-height:1.2;margin:4px 0 2px">'+nf(c.off)+'<span style="font-size:14px;font-weight:400;opacity:.9"> يوم</span></b>'
-   +'<div style="font-size:12px;opacity:.92;line-height:1.7">عطلات رسمية '+nf(c.holDays)+(c.carryTot?' · مرحّل من سنين سابقة '+nf(c.carryTot):'')+(c.takenOff?' · اتاخد '+nf(c.takenOff):'')+'</div></div>';
+   +'<div style="font-size:12px;opacity:.92;line-height:1.7">عطلات رسمية '+nf(c.holDays)+(c.carryTot?' · مرحّل من سنين سابقة '+nf(c.carryTot):'')+(c.takenOff?' · اتاخد '+nf(c.takenOff):'')+'</div>'
+   +(c.carryTot?'<div style="font-size:12px;opacity:.92;line-height:1.7;margin-top:4px">من المرحّل: فاضل '+nf(c.carryLeft)+' من '+nf(c.carryTot)+' · بيتخصم من القديم الأول</div>':'')+'</div>';
+  if(c.carryByYear&&c.carryByYear.length)h+='<div class="card" style="padding:12px 13px"><b style="font-size:14px">أيام مرحّلة</b>'+c.carryByYear.map(x=>'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span style="color:var(--mut)">من سنة '+x.y+(x.auto?' (قفل تلقائي)':'')+'</span><b>'+nf(x.days)+' يوم</b></div>').join('')+'<div style="font-size:11px;color:var(--mut);margin-top:8px">لما تسجّل إجازة رسمية، بتتخصم من أيام السنين القديمة الأول، وبعدها من أيام السنة الحالية.</div></div>';
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">'
    +'<div class="card" style="margin:0;padding:13px"><div style="font-size:12px;color:var(--mut)">راحة أسبوعية متراكمة</div><b style="font-size:24px;display:block;margin-top:2px">'+nf(c.rest)+'<span style="font-size:12px;color:var(--mut);font-weight:400"> يوم</span></b><div style="font-size:11px;color:var(--mut);margin-top:2px">'+nf(c.weeks)+' أسبوع من '+DS(c.start)+'</div></div>'
-   +'<div class="card" style="margin:0;padding:13px"><div style="font-size:12px;color:var(--mut)">الرصيد الثانوي</div><b style="font-size:24px;display:block;margin-top:2px">'+nf(c.sec)+'<span style="font-size:12px;color:var(--mut);font-weight:400"> يوم</span></b><div style="font-size:11px;color:var(--mut);margin-top:2px">'+(c.sec?'':'لسه فاضي، ظبطه من الأرصدة')+'</div></div></div>';
+   +'<div class="card" style="margin:0;padding:13px"><div style="font-size:12px;color:var(--mut)">الرصيد الثانوي</div><b style="font-size:24px;display:block;margin-top:2px">'+nf(c.sec)+'<span style="font-size:12px;color:var(--mut);font-weight:400"> يوم</span></b><div style="font-size:11px;color:var(--mut);margin-top:2px">'+(c.carrySecTot?'من المرحّل فاضل '+nf(c.secCarryLeft)+' من '+nf(c.carrySecTot):(c.sec?'':'لسه فاضي، ظبطه من الأرصدة'))+'</div></div></div>';
   h+='<button class="btn" onclick="leaveTake()">سجّل يوم إجازة</button>';
   /* undo last hidden holiday */
   try{const o0=L();if(o0.lastSkip&&o0.lastSkip.d&&(Date.now()-(o0.lastSkip.at||0))<300000){
@@ -215,7 +258,33 @@ window.leaveUndoSkip=function(d){const o=L();const t=d||(o.lastSkip&&o.lastSkip.
 function holName(d){for(const y in HOL){const f=(HOL[y]||[]).find(h=>h.d===d);if(f)return f.n}return 'عطلة'};
 
 /* ---------- year close ---------- */
-window.leaveCloseYear=function(){const c=calc();
-  if(!confirm('نقفل سنة '+c.year+'؟ المتبقي ('+nf(c.off)+' يوم رسمي) هيتحول لرصيد السنة الجديدة، والرصيد الافتتاحي هيتصفر.'))return;
-  const o=L();o.carry=o.carry.filter(x=>x.y!==c.year);o.carry.push({y:c.year,days:c.off});o.open.off=0;LS(o);toast('اتقفلت سنة '+c.year);viewLeave()};
+window.leaveCloseYear=function(yy){const y=(yy||calc().year);const off=offFor(y),rest=restFor(y);
+  const opt=(k,label,days,unit)=>'<div style="display:flex;align-items:center;gap:8px;margin:9px 0;padding:11px 12px;border:1px solid var(--bd);border-radius:14px"><div style="flex:1;min-width:0"><b style="font-size:14px">'+label+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">فاضل '+nf(days)+' '+unit+'</div></div><select id="cc_'+k+'" style="flex:none;padding:9px 8px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:12px"><option value="carry">ينتقل للسنة الجديدة</option><option value="reset">يتصفر</option></select></div>';
+  lSheet('<h3 style="margin:0 0 6px">ملخص سنة '+y+'</h3><p style="font-size:13px;color:var(--mut);line-height:1.7;margin:0 0 12px">دي أرصدتك قبل القفل. اختار لكل جزء لوحده: ينتقل للسنة الجديدة باسم "من '+y+'"، أو يتصفر.</p>'
+   +opt('off','الرصيد الرسمي',off.off,'يوم')+opt('sec','الرصيد الثانوي',off.sec,'يوم')+opt('rest','الراحة الأسبوعية المتراكمة',rest,'يوم')
+   +'<button class="btn" onclick="leaveCloseApply('+y+')">اقفل سنة '+y+'</button>'
+   +'<div style="font-size:11px;color:var(--mut);margin-top:10px;line-height:1.7">الراحة المتراكمة بطبيعتها بتزيد كل أسبوع؛ لو اخترت "يتصفر" هتبدأ من صفر من السنة الجديدة.</div>')};
+window.leaveCloseApply=function(yy){const o=L();
+  const pick=k=>{const e=document.getElementById('cc_'+k);return e?e.value:'carry'};
+  const off=offFor(yy),rest=restFor(yy);
+  const pOff=pick('off'),pSec=pick('sec'),pRest=pick('rest');
+  o.carry=(o.carry||[]).filter(c=>c.y!==yy);
+  if(pOff==='carry'&&off.off>0)o.carry.push({y:yy,days:Math.round(off.off*10)/10,kind:'off',at:Date.now()});
+  if(pSec==='carry'&&off.sec>0)o.carry.push({y:yy,days:Math.round(off.sec*10)/10,kind:'sec',at:Date.now()});
+  let adjId=null;
+  if(pRest==='reset'&&rest!==0){adjId='rc'+Date.now().toString(36);o.adj.push({id:adjId,from:'rest',days:-rest,d:T0(),note:'تصفير راحة سنة '+yy})}
+  const rec={y:yy,at:Date.now(),parts:{off:{days:off.off,carry:pOff==='carry'},sec:{days:off.sec,carry:pSec==='carry'},rest:{days:rest,carry:pRest==='carry'}},prevOpen:{off:(o.open.off||0),sec:(o.open.sec||0),rest:(o.open.rest||0)},adjId:adjId};
+  o.closed=(o.closed||[]).filter(c=>c.y!==yy).concat([rec]);
+  o.open.off=0;o.open.sec=0;if(pRest==='reset')o.open.rest=0;
+  LS(o);lClose();toast('اتقفلت سنة '+yy);viewLeave()};
+window.leaveUndoClose=function(yy){const o=L();const rec=(o.closed||[]).find(c=>c.y===yy);
+  if(!rec&&!(o.carry||[]).some(c=>c.y===yy)){toast('مفيش قفل لسنة '+yy);return}
+  o.carry=(o.carry||[]).filter(c=>c.y!==yy);
+  if(rec&&rec.adjId)o.adj=(o.adj||[]).filter(x=>x.id!==rec.adjId);
+  if(rec&&rec.prevOpen){o.open.off=rec.prevOpen.off;o.open.sec=rec.prevOpen.sec;o.open.rest=rec.prevOpen.rest}
+  o.closed=(o.closed||[]).filter(c=>c.y!==yy);
+  LS(o);toast('اتلغى قفل سنة '+yy);viewLeave()};
+window.leaveSkipClose=function(yy){const o=L();o.skipClose=(o.skipClose||[]).filter(x=>x!==yy).concat([yy]);LS(o);viewLeave();toast('مش هنسألك تاني عن سنة '+yy)};
+window.leaveLastClose=function(){const o=L();const c=(o.closed||[]).slice(-1)[0];if(!c)return null;if(Date.now()-(c.at||0)>7*864e5)return null;return c};
 })();
+try{setTimeout(()=>{try{window.leaveAutoClose&&window.leaveAutoClose()}catch(e){}},5000)}catch(e){}

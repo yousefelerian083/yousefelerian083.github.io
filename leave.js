@@ -21,6 +21,17 @@ const DSHORT=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{
 const daysBetween=(a,b)=>{const x=new Date(a+'T12:00:00'),y=new Date(b+'T12:00:00');return Math.round((y-x)/864e5)};
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 
+/* payroll month: his salary month closes on closeDay (default 19); a day after that belongs to next salary */
+const MNM=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const payClose=()=>{const o=L();return Math.min(28,Math.max(1,+(o.closeDay||19)))};
+function payMonthOf(d,cd){const y=+String(d).slice(0,4),m=+String(d).slice(5,7),day=+String(d).slice(8,10);let yy=y,mm=m;
+  if(day>(cd||19)){mm++;if(mm>12){mm=1;yy++}}return yy+'-'+String(mm).padStart(2,'0')}
+function payLabel(pm){const a=String(pm||'').split('-').map(Number);if(!a[0])return 'مرتب';const cd=payClose();
+  return 'مرتب '+MNM[a[1]-1]+' (يقفل '+cd+'/'+String(a[1]).padStart(2,'0')+'/'+a[0]+')'}
+const curPay=()=>payMonthOf(T0(),payClose());
+function payAge(pm){const a=String(pm||'').split('-').map(Number),b=curPay().split('-').map(Number);if(!a[0])return 99;return (b[0]-a[0])*12+(b[1]-a[1])}
+const SAL_MONTHS=2;
+
 /* Egypt official holidays. approx:1 = lunar/announced, treat as expected date. */
 const HOL={
  2026:[
@@ -58,10 +69,11 @@ const L=()=>{
     o={start:o.from||'',open:old,carry:[],extra:[],
        taken:it.filter(x=>x.t==='taken').map(x=>({id:x.id,d:x.d,days:+x.days||0,from:'off',note:x.note||''})),
        adj:it.filter(x=>x.t==='earned').map(x=>({id:x.id,d:x.d,days:+x.days||0,from:'off',note:x.note||''})).concat(it.filter(x=>x.t==='holiday').map(x=>({id:x.id,n:x.note||'عطلة',d:x.d,days:+x.days||1}))),
-       skip:[]};
+       skip:[],closed:[],skipClose:[],closeDay:19};
   }
   o.open=Object.assign({off:0,sec:0,rest:0},o.open||{});
-  ['carry','taken','adj','extra','skip'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});
+  ['carry','taken','adj','extra','skip','closed','skipClose'].forEach(k=>{if(!Array.isArray(o[k]))o[k]=[]});
+  if(!o.closeDay)o.closeDay=19;
   return o;
 };
 const LS=o=>kvSet('w_leave',JSON.stringify(o));
@@ -112,22 +124,29 @@ function calc(){
   const holDays=past.reduce((s,h)=>s+(+h.days||1),0);
   const cb=carryBreak(o,y),carryTot=cb.tot;
   const carrySecTot=o.carry.filter(c=>c.y<y&&c.kind==='sec').reduce((s,c)=>s+(+c.days||0),0);
-  const takenOff=o.taken.filter(x=>x.from==='off'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
+  const advOf=x=>(x.from==='adv'&&(x.advTo||'off')==='off');
+  const takenOff=o.taken.filter(x=>!x.del&&(x.from==='off'||advOf(x))&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
   const adjOff=o.adj.filter(x=>x.from==='off'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
   const off=Math.round(((o.open.off||0)+carryTot+adjOff+holDays-takenOff)*10)/10;
   /* rest */
   const span=Math.max(0,daysBetween(start,t0)),weeks=Math.floor(span/7);
   let overlap=0;if(weeks>0){past.forEach(h=>{const dd=daysBetween(start,h.d);if(dd>=0&&dd%7===0)overlap++})}
   const restEarn=Math.max(0,weeks-overlap);
-  const takenRest=o.taken.filter(x=>x.from==='rest').reduce((s,x)=>s+(+x.days||0),0);
+  const takenRest=o.taken.filter(x=>!x.del&&(x.from==='rest'||(x.from==='adv'&&x.advTo==='rest'))).reduce((s,x)=>s+(+x.days||0),0);
   const adjRest=o.adj.filter(x=>x.from==='rest').reduce((s,x)=>s+(+x.days||0),0);
   const rest=Math.round(((o.open.rest||0)+restEarn+adjRest-takenRest)*10)/10;
   /* secondary */
-  const takenSec=o.taken.filter(x=>x.from==='sec'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
+  const takenSec=o.taken.filter(x=>!x.del&&(x.from==='sec'||(x.from==='adv'&&x.advTo==='sec'))&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
   const adjSec=o.adj.filter(x=>x.from==='sec'&&inYear(x)).reduce((s,x)=>s+(+x.days||0),0);
   const sec=Math.round(((o.open.sec||0)+carrySecTot+adjSec-takenSec)*10)/10;
   const secUsed=Math.min(Math.max(0,carrySecTot),Math.max(0,takenSec));
   const secCarryLeft=Math.max(0,carrySecTot-secUsed);
+  /* salary-deducted days: they belong to a payroll month and clear themselves after 2 payroll months */
+  const salAll=o.taken.filter(x=>!x.del&&x.from==='sal').map(x=>Object.assign({},x,{payM:x.payM||payMonthOf(x.d,o.closeDay||19)})).map(x=>Object.assign({},x,{age:payAge(x.payM)}));
+  const salPending=salAll.filter(x=>x.age<SAL_MONTHS),salSettled=salAll.filter(x=>x.age>=SAL_MONTHS);
+  const salDaysP=salPending.reduce((a,x)=>a+(+x.days||0),0),salDaysS=salSettled.reduce((a,x)=>a+(+x.days||0),0);
+  const advAll=o.taken.filter(x=>!x.del&&x.from==='adv').map(x=>Object.assign({},x,{advTo:x.advTo||'off'}));
+  const advDays=advAll.reduce((a,x)=>a+(+x.days||0),0);
   /* next holiday + bridge suggestion */
   let upcoming=hols.filter(h=>h.d>=t0).sort((a,b)=>a.d<b.d?-1:1);
   if(!upcoming.length)upcoming=holidaysFor(y+1).sort((a,b)=>a.d<b.d?-1:1);
@@ -138,7 +157,7 @@ function calc(){
     if(!isHol(prev))bridge={d:prev,why:'قبل العطلة بيوم'};else if(!isHol(post))bridge={d:post,why:'بعد العطلة بيوم'}}
   const taken=o.taken.slice().sort((a,b)=>a.d<b.d?1:-1);
   const hist=taken.concat(o.adj.map(x=>(Object.assign({},x,{plus:1})))).sort((a,b)=>a.d<b.d?1:-1);
-  return{off:off,rest:rest,sec:sec,holDays:holDays,carryTot:carryTot,carryLeft:cb.left,carryUsed:cb.used,carryByYear:cb.byYear,carrySecTot:carrySecTot,secCarryLeft:secCarryLeft,takenOff:takenOff,adjOff:adjOff,restEarn:restEarn,weeks:weeks,overlap:overlap,takenRest:takenRest,sec_taken:takenSec,hols:hols,upcoming:upcoming,next:next,bridge:bridge,hist:hist,start:start,year:y};
+  return{off:off,rest:rest,sec:sec,holDays:holDays,carryTot:carryTot,carryLeft:cb.left,carryUsed:cb.used,carryByYear:cb.byYear,carrySecTot:carrySecTot,secCarryLeft:secCarryLeft,salAll:salAll,salPending:salPending,salSettled:salSettled,salDaysP:salDaysP,salDaysS:salDaysS,advAll:advAll,advDays:advDays,takenOff:takenOff,adjOff:adjOff,restEarn:restEarn,weeks:weeks,overlap:overlap,takenRest:takenRest,sec_taken:takenSec,hols:hols,upcoming:upcoming,next:next,bridge:bridge,hist:hist,start:start,year:y};
 }
 window.leaveCalc=calc;
 
@@ -149,70 +168,93 @@ const lClose=()=>{const o=document.getElementById('lsh');if(o)o.remove()};
 
 window.viewLeave=function(){
   $('ttl').textContent='إجازاتي';
-  const c=calc();
+  const c=calc(),o=L();
   let h='<button class="back" onclick="go(\'hub/work\')">'+BACK+'رجوع</button>';
   const pc=pendingCloseYear();
   if(pc)h+='<div class="card" style="border:1px solid #f59e0b;background:rgba(245,158,11,.09)"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0;font-size:13px;line-height:1.7"><b>سنة '+pc+' خلصت</b><br>راجع ملخصها واختار إيه اللي ينتقل للسنة الجديدة.</div><button onclick="leaveCloseYear('+pc+')" style="flex:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border:0;border-radius:14px;padding:10px 13px;font:inherit;font-size:12px">شوف الملخص</button><button onclick="leaveSkipClose('+pc+')" style="flex:none;background:transparent;border:0;color:var(--mut);font:inherit;font-size:11px;padding:6px">مش دلوقتي</button></div></div>';
   const lc=leaveLastClose();
   if(lc)h+='<div class="card" style="border:1px solid #0891b2;background:rgba(8,145,178,.07)"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0;font-size:13px;line-height:1.7"><b>اتقفلت سنة '+lc.y+'</b><br>رسمي: '+(lc.parts.off.carry?'اتحوّل':'اتصفر')+' · ثانوي: '+(lc.parts.sec.carry?'اتحوّل':'اتصفر')+' · راحة: '+(lc.parts.rest.carry?'اتحوّلت':'اتصفرت')+'</div><button onclick="leaveUndoClose('+lc.y+')" style="flex:none;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:9px 12px;font:inherit;font-size:12px;color:var(--tx)">رجّعها</button></div></div>';
-  /* main balances */
+  /* the three balances only */
   h+='<div class="card" style="background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border:0;padding:16px">'
    +'<div style="font-size:12px;opacity:.9">الرصيد الرسمي المتبقي '+c.year+'</div>'
-   +'<b style="font-size:36px;display:block;line-height:1.2;margin:4px 0 2px">'+nf(c.off)+'<span style="font-size:14px;font-weight:400;opacity:.9"> يوم</span></b>'
-   +'<div style="font-size:12px;opacity:.92;line-height:1.7">عطلات رسمية '+nf(c.holDays)+(c.carryTot?' · مرحّل من سنين سابقة '+nf(c.carryTot):'')+(c.takenOff?' · اتاخد '+nf(c.takenOff):'')+'</div>'
-   +(c.carryTot?'<div style="font-size:12px;opacity:.92;line-height:1.7;margin-top:4px">من المرحّل: فاضل '+nf(c.carryLeft)+' من '+nf(c.carryTot)+' · بيتخصم من القديم الأول</div>':'')+'</div>';
-  if(c.carryByYear&&c.carryByYear.length)h+='<div class="card" style="padding:12px 13px"><b style="font-size:14px">أيام مرحّلة</b>'+c.carryByYear.map(x=>'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span style="color:var(--mut)">من سنة '+x.y+(x.auto?' (قفل تلقائي)':'')+'</span><b>'+nf(x.days)+' يوم</b></div>').join('')+'<div style="font-size:11px;color:var(--mut);margin-top:8px">لما تسجّل إجازة رسمية، بتتخصم من أيام السنين القديمة الأول، وبعدها من أيام السنة الحالية.</div></div>';
+   +'<b style="font-size:38px;display:block;line-height:1.2;margin:4px 0 2px">'+nf(c.off)+'<span style="font-size:14px;font-weight:400;opacity:.9"> يوم</span></b>'
+   +'<div style="font-size:12px;opacity:.9">'+(c.carryTot?'منها '+nf(c.carryLeft)+' مرحّلة · ':'')+'اتاخد '+nf(c.takenOff)+' السنة دي</div></div>';
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">'
-   +'<div class="card" style="margin:0;padding:13px"><div style="font-size:12px;color:var(--mut)">راحة أسبوعية متراكمة</div><b style="font-size:24px;display:block;margin-top:2px">'+nf(c.rest)+'<span style="font-size:12px;color:var(--mut);font-weight:400"> يوم</span></b><div style="font-size:11px;color:var(--mut);margin-top:2px">'+nf(c.weeks)+' أسبوع من '+DS(c.start)+'</div></div>'
-   +'<div class="card" style="margin:0;padding:13px"><div style="font-size:12px;color:var(--mut)">الرصيد الثانوي</div><b style="font-size:24px;display:block;margin-top:2px">'+nf(c.sec)+'<span style="font-size:12px;color:var(--mut);font-weight:400"> يوم</span></b><div style="font-size:11px;color:var(--mut);margin-top:2px">'+(c.carrySecTot?'من المرحّل فاضل '+nf(c.secCarryLeft)+' من '+nf(c.carrySecTot):(c.sec?'':'لسه فاضي، ظبطه من الأرصدة'))+'</div></div></div>';
+   +'<div class="card" style="margin:0;padding:13px"><div style="font-size:12px;color:var(--mut)">راحة أسبوعية متراكمة</div><b style="font-size:26px;display:block;margin-top:2px">'+nf(c.rest)+'<span style="font-size:12px;color:var(--mut);font-weight:400"> يوم</span></b></div>'
+   +'<div class="card" style="margin:0;padding:13px"><div style="font-size:12px;color:var(--mut)">الرصيد الثانوي</div><b style="font-size:26px;display:block;margin-top:2px">'+nf(c.sec)+'<span style="font-size:12px;color:var(--mut);font-weight:400"> يوم</span></b></div></div>';
+  /* advance + salary status, only when they exist */
+  if(c.advDays>0||c.salDaysP>0){h+='<div class="card" style="padding:12px 13px;border:1px dashed #b45309">';
+    if(c.advDays>0)h+='<div style="font-size:13px;line-height:1.8"><b style="color:#b45309">سلفة '+nf(c.advDays)+' يوم</b><div style="font-size:12px;color:var(--mut)">اتسجلت على رصيد مش موجود، وبتتخصم لوحدها من أول رصيد جاي.</div></div>';
+    if(c.salDaysP>0)h+='<div style="font-size:13px;line-height:1.8;'+(c.advDays>0?'margin-top:8px;border-top:1px solid var(--bd);padding-top:8px':'')+'"><b style="color:#0891b2">خصم من المرتب: '+nf(c.salDaysP)+' يوم</b><div style="font-size:12px;color:var(--mut)">'+esc(payLabel(c.salPending[0]&&c.salPending[0].payM))+'</div></div>';
+    h+='</div>'}
   h+='<button class="btn" onclick="leaveTake()">سجّل يوم إجازة</button>';
-  /* undo last hidden holiday */
-  try{const o0=L();if(o0.lastSkip&&o0.lastSkip.d&&(Date.now()-(o0.lastSkip.at||0))<300000){
-    h+='<div class="card" style="border:1px solid #0891b2;background:rgba(8,145,178,.07);padding:12px 13px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0;font-size:13px"><b>'+esc(holName(o0.lastSkip.d))+'</b> شيلناها من عطلاتك<div style="font-size:11px;color:var(--mut);margin-top:2px">'+DS(o0.lastSkip.d)+'</div></div><button onclick="leaveUndoSkip(\''+o0.lastSkip.d+'\')" style="flex:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border:0;border-radius:14px;padding:10px 14px;font:inherit;font-size:13px">رجّعها</button></div></div>'}}catch(e){}
-  /* next holiday + bridge */
-  if(c.next)h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px">أقرب عطلة رسمية</b><span style="font-size:12px;color:var(--mut)">'+(c.next.approx?'تاريخ متوقع':'تاريخ ثابت')+'</span></div><div style="font-size:15px;margin-top:6px">'+esc(c.next.n)+' · <b>'+DSHORT(c.next.d)+'</b></div><div style="font-size:12px;color:var(--mut);margin-top:4px">فاضل '+Math.max(0,daysBetween(T0(),c.next.d))+' يوم</div>'+(c.bridge?'<div style="font-size:12px;color:#0891b2;margin-top:8px">لو خدت '+DSHORT(c.bridge.d)+' ('+c.bridge.why+') هتعمل بريدج وتاخد '+2+' يوم ورا بعض.</div>':'')+'</div>';
-  /* warnings */
   const monthsLeft=12-(new Date().getMonth()+1);
-  if(c.off>0&&monthsLeft<=3)h+='<div class="card" style="border:1px solid #f59e0b;background:rgba(245,158,11,.08)"><b style="font-size:14px">'+(monthsLeft===0?'الشهر الأخير من السنة':'فاضل '+monthsLeft+' شهر على آخر السنة')+'</b><div style="font-size:12px;color:var(--mut);margin-top:4px">عندك '+nf(c.off)+' يوم رسمي. رتّبهم قبل ما السنة تخلص، أو هيتحولوا لرصيد السنة الجديدة.</div></div>';
-  /* hidden holidays */
-  try{const o1=L();const hid=(o1.skip||[]).slice().sort();
-    if(hid.length){h+='<div style="display:flex;align-items:center;gap:8px;margin:14px 2px 6px"><b style="font-size:13px;color:var(--mut)">عطلات مخفية ('+nf(hid.length)+')</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';
-      h+=hid.map(d=>'<div class="card" style="padding:10px 12px;margin:7px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(holName(d))+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">'+DS(d)+' · مخفية</div></div><button onclick="leaveUndoSkip(\''+d+'\')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:6px 11px;font:inherit;font-size:12px;color:#0f766e">رجّعها</button></div>').join('')}}catch(e){}
-  /* holidays list */
-  h+='<div style="display:flex;align-items:center;gap:8px;margin:16px 2px 6px"><b style="font-size:13px;color:var(--mut)">عطلات '+c.year+'</b><span style="flex:1;height:1px;background:var(--bd)"></span><button onclick="leaveAddHol()" style="background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:5px 10px;font:inherit;font-size:12px">+ عطلة</button></div>';
-  h+=c.hols.slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>{const past=x.d<T0(),fut=!past;return '<div class="card" style="padding:10px 12px;margin:7px 0;display:flex;align-items:center;gap:10px;'+(past?'opacity:.6':'')+'"><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(x.n)+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">'+DS(x.d)+(fut?' · لسه مجتش':'')+(x.approx?' · تاريخ متوقع':'')+(x.manual?' · مضاف بيدك':'')+'</div></div><b style="color:#0f766e">'+nf(x.days||1)+'</b>'+(x.manual?'<button onclick="leaveDelHol(\''+x.d+'\')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font:inherit;font-size:12px;color:#dc2626">حذف</button>':'<button onclick="leaveSkipHol(\''+x.d+'\')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font:inherit;font-size:12px;color:var(--mut)">مش عطلة</button>')+'</div>'}).join('');
-  h+='<div style="font-size:11px;color:var(--mut);margin:6px 4px 14px;line-height:1.7">التواريخ الهجرية (الفطر، الأضحى، المولد، رأس السنة) تقريبية وبتتأكد من إعلان مجلس الوزراء كل سنة. تقدر تعدّلها أو تشيل أي يوم مش عطلة عندك.</div>';
-  /* history */
-  h+='<div style="display:flex;align-items:center;gap:8px;margin:6px 2px 6px"><b style="font-size:13px;color:var(--mut)">السجل</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';
-  if(!c.hist.length)h+='<div class="card" style="text-align:center;color:var(--mut);font-size:13px">مفيش حركات لسه.</div>';
-  else h+=c.hist.slice(0,40).map(x=>{const fromL=x.from==='rest'?'راحة':x.from==='sec'?'ثانوي':'رسمي';const sign=x.plus?'+':'−';
-    return '<div class="card" style="padding:10px 12px;margin:7px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(x.note||(x.plus?'إضافة رصيد':'إجازة'))+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">'+DS(x.d)+' · '+fromL+'</div></div><b style="color:'+(x.plus?'#059669':'#dc2626')+'">'+sign+nf(x.days)+'</b><button onclick="leaveDel(\''+x.id+'\','+(x.plus?1:0)+')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font:inherit;font-size:12px;color:#dc2626">حذف</button></div>'}).join('');
-  h+='<div style="display:flex;gap:8px;margin:14px 0 8px"><button class="btn s" style="margin:0;flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none" onclick="leaveSetup()">الأرصدة والبداية</button><button class="btn s" style="margin:0;flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none" onclick="leaveCloseYear()">اقفل سنة '+c.year+'</button></div>';
-  h+='<div style="font-size:11px;color:var(--mut);padding:6px 6px 24px;line-height:1.7">الحساب ده تقديري لمساعدتك، مش بديل عن سجلات الشغل الرسمية.</div>';
+  if(c.off>0&&monthsLeft<=3)h+='<div style="font-size:12px;color:#b45309;margin:2px 6px 10px;line-height:1.7">'+(monthsLeft===0?'الشهر الأخير من السنة':'فاضل '+monthsLeft+' شهر على آخر السنة')+' · عندك '+nf(c.off)+' يوم رسمي، رتّبهم من السجل أو اقفل السنة.</div>';
+  if(c.next)h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px">أقرب عطلة رسمية</b><span style="font-size:12px;color:var(--mut)">'+(c.next.approx?'تاريخ متوقع':'تاريخ ثابت')+'</span></div><div style="font-size:15px;margin-top:6px">'+esc(c.next.n)+' · <b>'+DSHORT(c.next.d)+'</b></div><div style="font-size:12px;color:var(--mut);margin-top:4px">فاضل '+Math.max(0,daysBetween(T0(),c.next.d))+' يوم</div>'+(c.bridge?'<div style="font-size:12px;color:#0891b2;margin-top:8px">لو خدت '+DSHORT(c.bridge.d)+' ('+c.bridge.why+') هتعمل بريدج وتاخد 2 يوم ورا بعض.</div>':'')+'</div>';
+  const nTaken=(c.hist||[]).length,nHol=(c.hols||[]).length,nHid=(o.skip||[]).length;
+  h+='<div class="card" onclick="go(\'leave/log\')" style="cursor:pointer;padding:14px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b style="font-size:15px">السجل</b><div style="font-size:12px;color:var(--mut);margin-top:3px">'+nf(nTaken)+' حركة · '+nf(nHol)+' عطلة · '+nf(nHid)+' مخفية · المرحّل والأرصدة وقفل السنة</div></div><span style="color:var(--mut);font-size:18px">\u2039</span></div></div>';
+  try{if(o.lastSkip&&o.lastSkip.d&&(Date.now()-(o.lastSkip.at||0))<300000){
+    h+='<div class="card" style="border:1px solid #0891b2;background:rgba(8,145,178,.07);padding:12px 13px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0;font-size:13px"><b>'+esc(holName(o.lastSkip.d))+'</b> شيلناها من عطلاتك<div style="font-size:11px;color:var(--mut);margin-top:2px">'+DS(o.lastSkip.d)+'</div></div><button onclick="leaveUndoSkip(\''+o.lastSkip.d+'\')" style="flex:none;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border:0;border-radius:14px;padding:10px 14px;font:inherit;font-size:13px">رجّعها</button></div></div>'}}catch(e){}
+  h+='<div style="font-size:11px;color:var(--mut);margin:6px 4px 24px;line-height:1.7">الحساب ده تقديري لمساعدتك، مش بديل عن سجلات الشغل الرسمية.</div>';
   $('app').innerHTML=h;
 };
 
-/* ---------- take a day ---------- */
+window.viewLeaveLog=function(){
+  $('ttl').textContent='سجل الإجازات';
+  const c=calc(),o=L();
+  let h='<button class="back" onclick="go(\'leave\')">'+BACK+'رجوع</button>';
+  h+='<div style="display:flex;gap:8px;margin:4px 0 14px"><button class="btn s" style="margin:0;flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none" onclick="leaveSetup()">الأرصدة والبداية</button><button class="btn s" style="margin:0;flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none" onclick="leaveCloseYear()">اقفل سنة '+c.year+'</button></div>';
+  if(c.carryByYear&&c.carryByYear.length){h+='<div class="card" style="padding:12px 13px"><b style="font-size:14px">أيام مرحّلة</b>'+c.carryByYear.map(x=>'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span style="color:var(--mut)">من سنة '+x.y+'</span><b>'+nf(x.days)+' يوم</b></div>').join('')+'<div style="font-size:11px;color:var(--mut);margin-top:8px">بتتخصم من القديم الأول. فاضل منها '+nf(c.carryLeft)+'.</div></div>'}
+  /* salary days grouped by payroll month */
+  if(c.salAll.length){h+='<div style="display:flex;align-items:center;gap:8px;margin:16px 2px 6px"><b style="font-size:13px;color:var(--mut)">خصم من المرتب</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';
+    const byP={};c.salAll.forEach(x=>{(byP[x.payM]=byP[x.payM]||[]).push(x)});
+    h+=Object.keys(byP).sort().reverse().map(pm=>{const list=byP[pm],d=list.reduce((a,x)=>a+(+x.days||0),0),done=list[0].age>=SAL_MONTHS;
+      return '<div class="card" style="padding:11px 12px;margin:7px 0"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:13px">'+esc(payLabel(pm))+'</b><b style="color:'+(done?'var(--mut)':'#0891b2')+'">'+nf(d)+' يوم</b></div>'
+       +'<div style="font-size:11px;color:var(--mut);margin-top:3px">'+(done?'خلصت من المرتب · محفوظة في السجل':'متعلقة على المرتب')+'</div>'
+       +list.map(x=>'<div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px;color:var(--mut)"><span>'+DS(x.d)+(x.note?' · '+esc(x.note):'')+'</span><span>'+nf(x.days)+'</span></div>').join('')+'</div>'}).join('');
+    h+='<div style="font-size:11px;color:var(--mut);margin:4px 4px 8px;line-height:1.7">الشهر بيقفل يوم '+payClose()+'؛ أي يوم بعده بتبع مرتب الشهر الجاي. الخصم بيفضل ظاهر شهرين، وبعدها بيتقفل تلقائيًا.</div>'}
+  /* advance days */
+  if(c.advAll.length){h+='<div style="display:flex;align-items:center;gap:8px;margin:16px 2px 6px"><b style="font-size:13px;color:var(--mut)">سلف على رصيد</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';
+    h+=c.advAll.map(x=>'<div class="card" style="padding:10px 12px;margin:7px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b style="font-size:14px">'+DS(x.d)+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">بيتخصم من '+(x.advTo==='rest'?'الراحة':x.advTo==='sec'?'الثانوي':'الرسمي')+(x.note?' · '+esc(x.note):'')+'</div></div><b style="color:#b45309">'+nf(x.days)+'</b><button onclick="leaveDel(\''+x.id+'\',0)" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font:inherit;font-size:12px;color:#dc2626">حذف</button></div>').join('')}
+  /* holidays */
+  h+='<div style="display:flex;align-items:center;gap:8px;margin:16px 2px 6px"><b style="font-size:13px;color:var(--mut)">العطلات الرسمية '+c.year+'</b><span style="flex:1;height:1px;background:var(--bd)"></span><button onclick="leaveAddHol()" style="background:var(--bg);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:5px 10px;font:inherit;font-size:12px">+ عطلة</button></div>';
+  h+=c.hols.slice().sort((a,b)=>a.d<b.d?-1:1).map(x=>{const past=x.d<T0(),fut=!past;return '<div class="card" style="padding:10px 12px;margin:7px 0;display:flex;align-items:center;gap:10px;'+(past?'opacity:.6':'')+'"><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(x.n)+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">'+DS(x.d)+(fut?' · لسه مجتش':'')+(x.approx?' · تاريخ متوقع':'')+(x.manual?' · مضاف بيدك':'')+'</div></div><b style="color:#0f766e">'+nf(x.days||1)+'</b>'+(x.manual?'<button onclick="leaveDelHol(\''+x.d+'\')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font:inherit;font-size:12px;color:#dc2626">حذف</button>':'<button onclick="leaveSkipHol(\''+x.d+'\')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font:inherit;font-size:12px;color:var(--mut)">مش عطلة</button>')+'</div>'}).join('');
+  h+='<div style="font-size:11px;color:var(--mut);margin:6px 4px 10px;line-height:1.7">التواريخ الهجرية (الفطر، الأضحى، المولد، رأس السنة) تقريبية وبتتأكد من إعلان مجلس الوزراء كل سنة.</div>';
+  const hid=(o.skip||[]).slice().sort();
+  if(hid.length){h+='<div style="display:flex;align-items:center;gap:8px;margin:14px 2px 6px"><b style="font-size:13px;color:var(--mut)">عطلات مخفية ('+nf(hid.length)+')</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';
+    h+=hid.map(d=>'<div class="card" style="padding:10px 12px;margin:7px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(holName(d))+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">'+DS(d)+' · مخفية</div></div><button onclick="leaveUndoSkip(\''+d+'\')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:6px 11px;font:inherit;font-size:12px;color:#0f766e">رجّعها</button></div>').join('')}
+  /* what he took */
+  h+='<div style="display:flex;align-items:center;gap:8px;margin:16px 2px 6px"><b style="font-size:13px;color:var(--mut)">ما أخدته</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';
+  if(!c.hist.length)h+='<div class="card" style="text-align:center;color:var(--mut);font-size:13px">مفيش حركات لسه.</div>';
+  else h+=c.hist.slice(0,80).map(x=>{const fromL=x.from==='rest'?'راحة':x.from==='sec'?'ثانوي':x.from==='sal'?'خصم من المرتب':x.from==='adv'?'سلفة':'رسمي';const sign=x.plus?'+':'−';
+    return '<div class="card" style="padding:10px 12px;margin:7px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(x.note||(x.plus?'إضافة رصيد':'إجازة'))+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">'+DS(x.d)+' · '+fromL+(x.from==='sal'?' · '+esc(payLabel(x.payM||payMonthOf(x.d,payClose()))):'')+'</div></div><b style="color:'+(x.plus?'#059669':'#dc2626')+'">'+sign+nf(x.days)+'</b><button onclick="leaveDel(\''+x.id+'\','+(x.plus?1:0)+')" style="background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font:inherit;font-size:12px;color:#dc2626">حذف</button></div>'}).join('');
+  $('app').innerHTML=h;
+};
+
 let tkFrom='off';
 window.leaveTake=function(){
   const c=calc();
   lSheet('<h3 style="margin:0 0 12px">تسجيل إجازة</h3>'
    +'<div style="display:flex;gap:8px;margin-bottom:12px">'
-   +['off','rest','sec'].map(k=>'<button onclick="leavePickFrom(\''+k+'\')" id="lf_'+k+'" style="flex:1;padding:11px 4px;border-radius:14px;font:inherit;font-size:13px;border:2px solid '+(tkFrom===k?'#0f766e':'var(--bd)')+';background:var(--bg);color:var(--tx)">'+(k==='off'?'رسمي':k==='rest'?'راحة':'ثانوي')+'</button>').join('')+'</div>'
+   +['off','rest','sec','sal'].map(k=>'<button onclick="leavePickFrom(\''+k+'\')" id="lf_'+k+'" style="flex:1;padding:11px 2px;border-radius:14px;font:inherit;font-size:12px;border:2px solid '+(tkFrom===k?'#0f766e':'var(--bd)')+';background:var(--bg);color:var(--tx)">'+(k==='off'?'رسمي':k==='rest'?'راحة':k==='sec'?'ثانوي':'من المرتب')+'</button>').join('')+'</div>'
    +'<label style="font-size:12px;color:var(--mut);display:block;margin:2px 4px 4px">التاريخ</label>'
    +'<input id="ltd" type="date" value="'+T0()+'" style="'+LINP+'">'
    +'<label style="font-size:12px;color:var(--mut);display:block;margin:2px 4px 4px">عدد الأيام (نص يوم = 0.5)</label>'
    +'<input id="lta" type="number" inputmode="decimal" step="0.5" min="0.5" value="1" style="'+LINP+'">'
    +'<input id="ltn" maxlength="80" placeholder="ملاحظة (اختياري)" style="'+LINP+'">'
    +'<button class="btn" onclick="leaveTakeSave()">حفظ</button>'
-   +'<div style="font-size:12px;color:var(--mut);margin-top:8px">المتاح دلوقتي: رسمي '+nf(c.off)+' · راحة '+nf(c.rest)+' · ثانوي '+nf(c.sec)+'</div>');
+   +'<div style="font-size:12px;color:var(--mut);margin-top:8px;line-height:1.8">المتاح دلوقتي: رسمي '+nf(c.off)+' · راحة '+nf(c.rest)+' · ثانوي '+nf(c.sec)+'<br>لو طلبت أكتر من المتاح بيتسجل <b style="color:#b45309">سلفة</b> تلقائي وبيتخصم من أول رصيد جاي · "من المرتب" بيتخصم من مرتب الشهر.</div>');
 };
-window.leavePickFrom=function(k){tkFrom=k;['off','rest','sec'].forEach(x=>{const b=document.getElementById('lf_'+x);if(b){b.style.borderColor=x===k?'#0f766e':'var(--bd)'}});};
+window.leavePickFrom=function(k){tkFrom=k;['off','rest','sec','sal'].forEach(x=>{const b=document.getElementById('lf_'+x);if(b){b.style.borderColor=x===k?'#0f766e':'var(--bd)'}});};
 window.leaveTakeSave=function(){
   const d=$('ltd').value||T0(),a=+$('lta').value||0;
   if(!(a>0)){toast('اكتب عدد أيام صحيح');return}
-  const o=L();o.taken.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:d,days:a,from:tkFrom,note:($('ltn').value||'').trim()});
-  LS(o);lClose();hap(12);toast('اتسجلت');viewLeave();
+  const o=L(),c=calc();const av={off:c.off,rest:c.rest,sec:c.sec};
+  let from=tkFrom,advTo='',payM='';
+  if(from==='sal')payM=payMonthOf(d,payClose());
+  else if(a>(av[from]||0)+1e-9){advTo=from;from='adv'}
+  o.taken.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:d,days:a,from:from,advTo:advTo,payM:payM,note:($('ltn').value||'').trim()});
+  LS(o);lClose();hap(12);toast(from==='adv'?'اتسجلت سلفة':from==='sal'?'اتسجلت على المرتب':'اتسجلت');viewLeave();
 };
 window.leaveDel=function(id,plus){const o=L();if(plus)o.adj=o.adj.map(x=>x.id===id?Object.assign({},x,{del:1}):x);else o.taken=o.taken.map(x=>x.id===id?Object.assign({},x,{del:1}):x);LS(o);viewLeave();toast('اتحذف')};
 window.leaveAddAdj=function(){leaveAddFrom()};
@@ -228,10 +270,13 @@ window.leaveSetup=function(){const o=L(),c=calc();
    +'<input id="lss" type="number" inputmode="decimal" step="0.5" value="'+(o.open.sec||0)+'" style="'+LINP+'">'
    +'<label style="font-size:12px;color:var(--mut);display:block;margin:2px 4px 4px">رصيد الراحة الافتتاحي (أيام)</label>'
    +'<input id="lsr" type="number" inputmode="decimal" step="0.5" value="'+(o.open.rest||0)+'" style="'+LINP+'">'
+   +'<label style="font-size:12px;color:var(--mut);display:block;margin:2px 4px 4px">مرتب الشهر بيقفل يوم كام؟</label>'
+   +'<input id="lsc" type="number" inputmode="numeric" min="1" max="28" value="'+payClose()+'" style="'+LINP+'">'
+   +'<div style="font-size:11px;color:var(--mut);margin:-4px 4px 12px;line-height:1.7">افتراضي 19: أي يوم من 20 لآخر الشهر يتبع مرتب الشهر اللي بعده.</div>'
    +'<button class="btn" onclick="leaveSetupSave()">حفظ</button>'
    +'<button class="btn" style="background:var(--bg);color:var(--tx);box-shadow:none" onclick="leaveAddBal()">+ إضافة رصيد ليوم معيّن</button>');
 };
-window.leaveSetupSave=function(){const o=L();o.start=$('lst').value||'';o.open={off:+$('lso').value||0,sec:+$('lss').value||0,rest:+$('lsr').value||0};LS(o);lClose();toast('اتحفظ');viewLeave()};
+window.leaveSetupSave=function(){const o=L();o.start=$('lst').value||'';o.open={off:+$('lso').value||0,sec:+$('lss').value||0,rest:+$('lsr').value||0};o.closeDay=Math.min(28,Math.max(1,+($('lsc')||{}).value||19));LS(o);lClose();toast('اتحفظ');viewLeave()};
 window.leaveAddBal=function(){
   lSheet('<h3 style="margin:0 0 12px">إضافة رصيد</h3>'
    +'<div style="display:flex;gap:8px;margin-bottom:12px">'+['off','rest','sec'].map(k=>'<button onclick="leavePickFrom(\''+k+'\')" id="lf_'+k+'" style="flex:1;padding:11px 4px;border-radius:14px;font:inherit;font-size:13px;border:2px solid '+(tkFrom===k?'#0f766e':'var(--bd)')+';background:var(--bg);color:var(--tx)">'+(k==='off'?'رسمي':k==='rest'?'راحة':'ثانوي')+'</button>').join('')+'</div>'
@@ -263,6 +308,7 @@ window.leaveCloseYear=function(yy){const y=(yy||calc().year);const off=offFor(y)
   lSheet('<h3 style="margin:0 0 6px">ملخص سنة '+y+'</h3><p style="font-size:13px;color:var(--mut);line-height:1.7;margin:0 0 12px">دي أرصدتك قبل القفل. اختار لكل جزء لوحده: ينتقل للسنة الجديدة باسم "من '+y+'"، أو يتصفر.</p>'
    +opt('off','الرصيد الرسمي',off.off,'يوم')+opt('sec','الرصيد الثانوي',off.sec,'يوم')+opt('rest','الراحة الأسبوعية المتراكمة',rest,'يوم')
    +'<button class="btn" onclick="leaveCloseApply('+y+')">اقفل سنة '+y+'</button>'
+   +(function(){const c=calc();let t='';if(c.advDays>0)t+='<div style="font-size:12px;color:#b45309;margin-top:10px;line-height:1.8;border-top:1px solid var(--bd);padding-top:10px">سلفة '+nf(c.advDays)+' يوم لسه مفتوحة — هتتخصم لوحدها من أول رصيد جاي بعد القفل.</div>';if(c.salDaysP>0)t+='<div style="font-size:12px;color:#0891b2;margin-top:'+(t?'6px':'10px')+';line-height:1.8">خصم من المرتب: '+nf(c.salDaysP)+' يوم لسه متسددش — مش بيتأثر بالقفل.</div>';return t})()
    +'<div style="font-size:11px;color:var(--mut);margin-top:10px;line-height:1.7">الراحة المتراكمة بطبيعتها بتزيد كل أسبوع؛ لو اخترت "يتصفر" هتبدأ من صفر من السنة الجديدة.</div>')};
 window.leaveCloseApply=function(yy){const o=L();
   const pick=k=>{const e=document.getElementById('cc_'+k);return e?e.value:'carry'};

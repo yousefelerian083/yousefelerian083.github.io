@@ -1,5 +1,5 @@
 /* Focus timer module: pomodoro-style timer with a synced daily log. Keys: f_run (running session), f_log (sessions), f_cfg (durations). */
-const FC=()=>{try{return Object.assign({w:25,b:5,snd:1},JSON.parse(kvGet('f_cfg')||'{}'))}catch(e){return{w:25,b:5,snd:1}}};
+const FC=()=>{try{return Object.assign({w:25,b:5,snd:1,goal:60},JSON.parse(kvGet('f_cfg')||'{}'))}catch(e){return{w:25,b:5,snd:1,goal:60}}};
 const flog=()=>{try{return JSON.parse(kvGet('f_log')||'[]')}catch(e){return[]}};
 const frun=()=>{try{return JSON.parse(kvGet('f_run')||'null')}catch(e){return null}};
 const todayK=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -18,6 +18,7 @@ function fStop(){if(!confirm('تلغي الجلسة من غير ما تتسجل�
 function fDel(id){const log=flog().map(x=>x.id===id?Object.assign({},x,{x:1}):x);fsave('f_log',log);viewTimer()}
 function fSet(w,b){const c=FC();c.w=w;c.b=b;fsave('f_cfg',c);viewTimer()}
 function fWeek(){const out=[],log=flog().filter(x=>!x.x);for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');out.push({k,d,m:log.filter(x=>x.d===k).reduce((s,x)=>s+x.m,0)})}return out}
+window.fGoal=function(v){const c=FC();c.goal=Math.max(5,Math.min(600,+v||60));fsave('f_cfg',c);viewTimer();toast('هدف النهاردة: '+c.goal+' دقيقة')};
 window.viewTimer=function(){$('ttl').textContent='تركيز';const c=FC(),r=frun(),log=flog().filter(x=>!x.x),k=todayK();
  const todayMins=log.filter(x=>x.d===k).reduce((s,x)=>s+x.m,0);
  const wk=fWeek(),mx=Math.max(1,...wk.map(d=>d.m));
@@ -31,6 +32,9 @@ window.viewTimer=function(){$('ttl').textContent='تركيز';const c=FC(),r=fru
   '<input id="flb" maxlength="40" placeholder="هتشتغل على إيه؟ (اختياري)" style="width:100%;box-sizing:border-box;padding:13px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;margin-bottom:12px">'+
   '<button class="btn" onclick="fStart('+c.w+',($(\'flb\')||{}).value||\'\')">ابدأ '+c.w+' دقيقة</button></div>';
  }
+ const goal=Math.max(5,+c.goal||60),gp=Math.min(1,todayMins/goal),hit=todayMins>=goal;
+ let gstreak=0;{const lg=log;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);const kk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const m=lg.filter(x=>x.d===kk).reduce((a,x)=>a+x.m,0);if(m>=goal)gstreak++;else if(i===0)continue;else break}}
+ h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>هدف النهاردة</b><b style="font-size:15px;color:'+(hit?'#059669':'var(--pr)')+'">'+(hit?'اتحقق ✓ ':'')+todayMins+' / '+goal+' دقيقة</b></div><div style="height:10px;border-radius:8px;background:var(--bd);overflow:hidden;margin-top:10px"><div style="height:100%;width:'+Math.round(gp*100)+'%;background:'+(hit?'linear-gradient(90deg,#059669,#22c55e)':'linear-gradient(90deg,#dc2626,#f59e0b)')+';border-radius:8px;transition:width .4s"></div></div>'+(gstreak>1?'<div style="font-size:12px;color:var(--mut);margin-top:8px">🔥 '+gstreak+' يوم متتالي وصلت فيه للهدف</div>':'')+'<div style="display:flex;gap:8px;margin-top:10px">'+[30,60,90,120].map(v=>'<button onclick="fGoal('+v+')" style="flex:1;padding:8px 0;border-radius:12px;font:inherit;font-size:12px;border:2px solid '+(v===goal?'var(--pr)':'var(--bd)')+';background:'+(v===goal?'var(--pr)':'var(--card)')+';color:'+(v===goal?'#fff':'var(--tx)')+'">'+v+'د</button>').join('')+'</div></div>';
  h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>النهاردة</b><b style="font-size:22px;color:var(--pr)">'+todayMins+' دقيقة</b></div>'+
  '<div style="display:flex;align-items:flex-end;gap:6px;height:64px;margin-top:12px;direction:ltr">'+wk.map(d=>'<div style="flex:1;text-align:center"><div title="'+d.m+'" style="height:'+Math.max(3,d.m/mx*52)+'px;background:'+(d.m?'linear-gradient(180deg,#f59e0b,#dc2626)':'var(--bd)')+';border-radius:6px"></div><div style="font-size:10px;color:var(--mut);margin-top:4px">'+d.d.toLocaleDateString('ar-EG',{weekday:'short'})+'</div></div>').join('')+'</div></div>';
  const tl=log.filter(x=>x.d===k).slice().reverse();

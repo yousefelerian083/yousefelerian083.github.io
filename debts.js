@@ -28,9 +28,27 @@ window.dbSummary=function(){
   let late=0,soon=0,lateName='';
   all.forEach(d=>{const done=dbDone(d),l=done?0:dbLeft(d);if(d.t==='owe'){owe+=l;if(!done)openOwe++}else{due+=l;if(!done)openDue++}
     if(!done&&d.due){const dl=dDays(d.due);if(dl<0){late++;if(!lateName)lateName=d.n||''}else if(dl<=7)soon++}});
-  return{t:all.length,owe:owe,due:due,openOwe:openOwe,openDue:openDue,late:late,soon:soon,lateName:lateName};
+  /* net per person: if the same person owes me and I owe them, one balance remains */
+  const pm={};all.forEach(d=>{const k=(String(d.n||'').trim().toLowerCase())||'—';const l=dbDone(d)?0:dbLeft(d);pm[k]=pm[k]||0;pm[k]+=(d.t==='owe'?-l:l)});
+  let nOwe=0,nDue=0,cOwe=0,cDue=0;Object.keys(pm).forEach(k=>{if(pm[k]<0){nOwe-=pm[k];cOwe++}else if(pm[k]>0){nDue+=pm[k];cDue++}});
+  return{t:all.length,owe:Math.round(nOwe*100)/100,due:Math.round(nDue*100)/100,gOwe:owe,gDue:due,openOwe:cOwe,openDue:cDue,late:late,soon:soon,lateName:lateName};
 };
 
+/* ---------- per-person netting ---------- */
+function dbPeople(){const all=dbAll().filter(d=>!d.del),m={};
+  all.forEach(d=>{const key=(String(d.n||'').trim().toLowerCase())||'—';if(!m[key])m[key]={k:key,n:String(d.n||'بدون اسم').trim()||'بدون اسم',owe:0,due:0,open:0,ids:[]};
+    const l=dbDone(d)?0:dbLeft(d);if(d.t==='owe')m[key].owe+=l;else m[key].due+=l;if(!dbDone(d))m[key].open++;m[key].ids.push(d.id)});
+  return Object.keys(m).map(k=>{const p=m[k];p.net=Math.round((p.due-p.owe)*100)/100;return p})}
+window.dbPerson=function(key){const all=dbAll().filter(d=>!d.del&&((String(d.n||'').trim().toLowerCase())||'—')===key);
+  const p=dbPeople().find(x=>x.k===key);if(!p)return;
+  const line=(l,c)=>'<div style="font-size:13px;color:'+c+';margin-top:2px">'+l+'</div>';
+  let h='<h3 style="margin:0 0 2px">'+esc(p.n)+'</h3>';
+  h+=p.net>0?line('ليه عندك '+dnf(p.net)+' ج.م','#059669'):p.net<0?line('عليك له '+dnf(-p.net)+' ج.م','#dc2626'):line('الحساب متعادل','var(--mut)');
+  h+='<div style="height:8px"></div>';
+  h+=all.map(d=>{const done=dbDone(d),l=dbLeft(d);return '<div onclick="dbCloseAnd(\''+d.id+'\')" style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd);cursor:pointer"><div style="flex:1;min-width:0"><b style="font-size:14px">'+(d.t==='owe'?'عليك له':'ليه عندك')+' · '+dnf(d.a)+' ج.م</b><div style="font-size:12px;color:var(--mut);margin-top:2px">من '+dShort(d.d)+(d.due?' · مستحق '+dShort(d.due):'')+(done?' · اتقفل':(l!==+d.a?' · فاضل '+dnf(l):''))+'</div></div><span style="color:var(--mut)">\u2039</span></div>'}).join('');
+  h+='<button class="btn" style="margin-top:14px" onclick="dbCloseAnd()">تمام</button>';
+  dSheet(h)};
+window.dbCloseAnd=function(id){dClose();if(id)go('debts/'+id);else viewDebts()};
 /* ---------- list screen ---------- */
 window.viewDebts=function(){
   $('ttl').textContent='ديون';
@@ -44,7 +62,7 @@ window.viewDebts=function(){
    +'<div class="card" style="margin:0;background:linear-gradient(135deg,#059669,#0891b2);color:#fff;border:0;padding:14px">'
    +'<div style="font-size:12px;opacity:.92">دين ليا</div><b style="font-size:22px;display:block;margin-top:4px;line-height:1.3">'+dnf(s.due)+'<span style="font-size:12px;font-weight:400;opacity:.9"> ج.م</span></b>'
    +'<div style="font-size:11px;opacity:.9;margin-top:2px">'+(s.openDue?dnf(s.openDue)+' مستني تحصيل':'مفيش حد مديونلك')+'</div></div></div>';
-  h+='<div style="font-size:12px;color:var(--mut);margin:0 4px 12px;line-height:1.7">الديون لوحدها هنا، مش بتتحسب في مصاريف الشهر ولا في الدخل. وقت السداد تقدر تختار إنه يتسجل في مصاريف الشهر.</div>';
+  h+='<div style="font-size:12px;color:var(--mut);margin:0 4px 12px;line-height:1.7">الديون لوحدها هنا، مش بتتحسب في مصاريف الشهر ولا في الدخل. لو نفس الشخص ليه وعليه، بنحسبها بالصافي في سطر واحد. وقت السداد تقدر تختار إنه يتسجل في مصاريف الشهر.</div>';
   const row=d=>{const l=dbLeft(d),done=dbDone(d),paid=dbPaid(d),pct=Math.min(100,Math.round(paid/(+d.a||1)*100));
     const dl=d.due?dDays(d.due):null;
     const dueTxt=d.due?(dl<0?'متأخر '+Math.abs(dl)+' يوم':dl===0?'مستحق النهاردة':'فاضل '+dl+' يوم'):'';
@@ -54,13 +72,16 @@ window.viewDebts=function(){
      +'<div style="font-size:12px;color:var(--mut);margin-top:2px">'+(done?'تم السداد':(paid?'اتسدد '+dnf(paid)+' من '+dnf(d.a):'من '+dShort(d.d)))+(dueTxt&&!done?' · <span style="color:'+(dl<0?'#dc2626':dl<=3?'#b45309':'var(--mut)')+'">'+dueTxt+'</span>':'')+'</div></div>'
      +'<b style="font-size:17px;font-weight:800;color:'+(done?'var(--mut)':d.t==='owe'?'#dc2626':'#059669')+'">'+dnf(done?d.a:l)+'</b></div>'
      +(paid&&!done?'<div style="height:6px;border-radius:4px;background:var(--bd);margin:9px 0 0;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(d.t==='owe'?'#f97316':'#059669')+';border-radius:4px;margin-inline-start:auto"></div></div>':'')+'</div>'};
-  const open=all.filter(d=>!dbDone(d)),closed=all.filter(d=>dbDone(d));
-  const owe=open.filter(d=>d.t==='owe').sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1);
-  const due=open.filter(d=>d.t==='due').sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1);
   const secT=(t,c)=>'<div style="display:flex;align-items:center;gap:8px;margin:16px 2px 6px"><b style="font-size:13px;color:'+c+'">'+t+'</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';
   if(!all.length)h+='<div class="card" style="text-align:center;color:var(--mut);line-height:1.8">مفيش ديون مسجلة.<br>لو استلفت من حد اضغط + واختار «دين عليا».</div>';
-  if(owe.length)h+=secT('دين عليا','#dc2626')+owe.map(row).join('');
-  if(due.length)h+=secT('دين ليا','#059669')+due.map(row).join('');
+  const ppl=dbPeople().filter(p=>p.net!==0).sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
+  const even=dbPeople().filter(p=>p.net===0&&p.ids.length);
+  if(ppl.length){h+=secT('الحساب مع كل شخص','var(--tx)');
+    h+=ppl.map(p=>{const pos=p.net>0;return '<div class="card" onclick="dbPerson(\''+p.k+'\')" style="padding:12px;margin:8px 0;cursor:pointer"><div style="display:flex;align-items:center;gap:10px"><div style="width:38px;height:38px;flex:none;border-radius:12px;background:'+(pos?'#dcfce7':'#fee2e2')+';color:'+(pos?'#047857':'#b91c1c')+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">'+esc(p.n.slice(0,1))+'</div><div style="flex:1;min-width:0"><b style="font-size:15px">'+esc(p.n)+'</b><div style="font-size:12px;color:'+(pos?'#059669':'#dc2626')+';margin-top:2px">'+(pos?'ليه عندك ':'عليك له ')+dnf(Math.abs(p.net))+' ج.م</div></div><span style="color:var(--mut);font-size:12px">'+p.ids.length+' حركة</span></div></div>'}).join('')}
+  if(even.length)h+=secT('متعادلين','var(--mut)')+even.map(p=>'<div class="card" onclick="dbPerson(\''+p.k+'\')" style="padding:12px;margin:8px 0;cursor:pointer;display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font-size:15px">'+esc(p.n)+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">الحساب متعادل · '+p.ids.length+' حركة</div></div><span style="color:var(--mut)">\u2039</span></div>').join('');
+  const open=all.filter(d=>!dbDone(d));
+  if(open.length){h+=secT('كل الحركات المفتوحة','var(--mut)')+open.sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1).map(row).join('')}
+  const closed=all.filter(d=>dbDone(d));
   if(closed.length)h+=secT('اتقفلوا','var(--mut)')+closed.slice(0,20).map(row).join('');
   h+='<button onclick="dbAdd()" aria-label="إضافة" style="position:fixed;left:18px;bottom:84px;z-index:7;width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(135deg,#b45309,#dc2626);color:#fff;font-size:32px;box-shadow:0 8px 20px rgba(180,83,9,.4)">+</button>';
   h+='<div style="font-size:12px;color:var(--mut);padding:0 6px 20px">كل حاجة بتتزامن مع حسابك ومحفوظة على الجهاز كمان.</div>';

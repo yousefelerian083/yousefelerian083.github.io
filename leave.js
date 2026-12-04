@@ -204,6 +204,17 @@ window.viewLeaveLog=function(){
   const c=calc(),o=L();
   let h='<button class="back" onclick="go(\'leave\')">'+BACK+'رجوع</button>';
   h+='<div style="display:flex;gap:8px;margin:4px 0 14px"><button class="btn s" style="margin:0;flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none" onclick="leaveSetup()">الأرصدة والبداية</button><button class="btn s" style="margin:0;flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none" onclick="leaveCloseYear()">اقفل سنة '+c.year+'</button></div>';
+  /* where the numbers come from */
+  const oo=o.open||{},rowL=(lbl,val,sign)=>'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span style="color:var(--mut)">'+lbl+'</span><b>'+(sign||'')+nf(Math.abs(val))+'</b></div>';
+  const holCnt=(c.hols||[]).filter(x=>x.d<=T0()).length;
+  h+='<div class="card" style="padding:13px"><b style="font-size:14px">من أين جاء الرصيد؟</b><div style="font-size:12px;color:var(--mut);margin-top:2px">تفصيل أرقام سنة '+c.year+'</div>'
+   +rowL('رصيد البداية',oo.off||0)
+   +(c.carryTot?rowL('مرحّل من سنين سابقة',c.carryTot,'+'):'')
+   +rowL('عطلات رسمية محسوبة ('+nf(holCnt)+' عطلة)',c.holDays,'+')
+   +(c.adjOff?rowL('إضافات يدوية',c.adjOff,'+'):'')
+   +(c.takenOff?rowL('ما أخذته',c.takenOff,'−'):'')
+   +'<div style="display:flex;justify-content:space-between;border-top:1px solid var(--bd);margin-top:9px;padding-top:9px;font-size:14px"><b>المتبقي رسمي</b><b>'+nf(c.off)+' يوم</b></div>'
+   +'<div style="font-size:12px;color:var(--mut);margin-top:10px;line-height:2;border-top:1px dashed var(--bd);padding-top:9px">الراحة الأسبوعية: بداية '+nf(oo.rest||0)+' + '+nf(c.restEarn)+' أسبوع مكتسب − '+nf(c.takenRest)+' مأخوذ = <b style="color:var(--tx)">'+nf(c.rest)+'</b> يوم<br>الثانوي: بداية '+nf(oo.sec||0)+(c.carrySecTot?' + '+nf(c.carrySecTot)+' مرحّل':'')+' − '+nf(c.sec_taken)+' مأخوذ = <b style="color:var(--tx)">'+nf(c.sec)+'</b> يوم</div></div>';
   if(c.carryByYear&&c.carryByYear.length){h+='<div class="card" style="padding:12px 13px"><b style="font-size:14px">أيام مرحّلة</b>'+c.carryByYear.map(x=>'<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span style="color:var(--mut)">من سنة '+x.y+'</span><b>'+nf(x.days)+' يوم</b></div>').join('')+'<div style="font-size:11px;color:var(--mut);margin-top:8px">بتتخصم من القديم الأول. فاضل منها '+nf(c.carryLeft)+'.</div></div>'}
   /* salary days grouped by payroll month */
   if(c.salAll.length){h+='<div style="display:flex;align-items:center;gap:8px;margin:16px 2px 6px"><b style="font-size:13px;color:var(--mut)">خصم من المرتب</b><span style="flex:1;height:1px;background:var(--bd)"></span></div>';

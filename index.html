@@ -238,6 +238,7 @@ async function syncNow(wait){if(syncing)return;syncing=true;setSt('...');try{con
  put.forEach(p=>{if(KV[p.k]&&KV[p.k].ts===p.ts)KV[p.k].d=0});if(purge.length)localStorage.setItem('hub_purge','[]');
  const pg=new Set(purge);Object.keys(j.data||{}).forEach(k=>{if(pg.has(k))return;const s=j.data[k];if(!KV[k]||(!KV[k].d&&s.ts>KV[k].ts))KV[k]={v:s.v,ts:s.ts,d:0}});kvSave();try{localStorage.setItem('hub_sync_at',String(Date.now()))}catch(e){}setSt('✓ متزامن');setEm();
  }catch(e){setSt('بدون مزامنة')}finally{syncing=false}}
+window.syncNowUI=function(){syncNow(true).then(()=>{toast('تمت المزامنة');route()})};
 /* ---- routing ---- */
 function goBack(){const p=(location.hash.replace(/^#\/?/,'')||'').split('/');let t='';if(p[1]&&['books','journal','habits','goals'].indexOf(p[0])>=0)t=p[0];go(t)}
 function go(h){location.hash=h?'#/'+h:'#/'}
@@ -322,12 +323,29 @@ function installApp(){if(isStandalone())return toast('التطبيق مثبّت 
 function signOut(){if(!confirm('تسجيل الخروج؟ بياناتك هتفضل محفوظة في حسابك وهتلاقيها لما تدخل تاني.'))return;try{localStorage.removeItem('hub_sess');localStorage.removeItem('hub_tok');localStorage.removeItem('stock_tok')}catch(e){}location.reload()}
 function lastSync(){let t=0;try{t=+(localStorage.getItem('hub_sync_at')||0)}catch(e){}if(!t)return 'لسه';const m=Math.floor((Date.now()-t)/60000);if(m<1)return 'دلوقتي';if(m<60)return 'من '+m+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'من '+h+' ساعة';return 'من '+Math.floor(h/24)+' يوم'}
 function lastBk(){let t=0;try{t=+(localStorage.getItem('hub_bk_at')||0)}catch(e){}if(!t)return 'لسه ماخدتش نسخة';const dd=Math.floor((Date.now()-t)/864e5);return dd===0?'النهاردة':dd===1?'امبارح':'من '+dd+' يوم'}
+function dataInventory(){const c={};const cnt=k=>{try{const v=JSON.parse(kvGet(k)||'[]');return Array.isArray(v)?v.filter(x=>!x.x&&!x.del).length:0}catch(e){return 0}};
+ const m=[];const add=(t,n)=>m.push({t:t,n:n});
+ try{let tot=0,mo=0;Object.keys(KV).forEach(k=>{if(k.indexOf('x_')===0&&k.length===7){tot+=cnt(k);mo++}});add('مصاريف الشهر',cnt('x_'+new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')))}catch(e){}
+ add('ديون',cnt('x_debts'));add('جمعيات',cnt('x_gam'));add('مصاريف متكررة',cnt('x_recur'));
+ try{const l=JSON.parse(kvGet('w_leave')||'{}');add('إجازات مسجلة',(l.taken||[]).length);add('عطلات مخفية',(l.skip||[]).length)}catch(e){}
+ try{const hs=Object.keys(KV).filter(k=>k.indexOf('h_')===0);add('عادات',hs.length)}catch(e){}
+ try{const gs=Object.keys(KV).filter(k=>k.indexOf('g_')===0);add('أهداف',gs.length)}catch(e){}
+ add('مهام دراسة',cnt('s_t'));add('كروت',cnt('k_cards'));add('أفكار',cnt('n_notes'));
+ try{add('جلسات تركيز',cnt('f_log'))}catch(e){}
+ try{let rv=0;Object.keys(KV).forEach(k=>{if(k.indexOf('r_')===0)rv++});add('تسجيلات يومية',rv)}catch(e){}
+ try{let pg=Object.keys(JSON.parse(kvGet('prog')||'{}')).length;add('دروس خلصتها',pg)}catch(e){}
+ try{let qr=cnt('q_res');add('نتائج اختبارات',qr)}catch(e){}
+ try{let jn=Object.keys(KV).filter(k=>k.indexOf('j:')===0).length;add('مذكرات (مشفرة)',jn)}catch(e){}
+ return m}
+function pendingCount(){try{return Object.keys(KV).filter(k=>KV[k]&&KV[k].d).length}catch(e){return 0}}
+function syncAge(){try{const t=+(localStorage.getItem('hub_sync_at')||0);return t?Date.now()-t:Infinity}catch(e){return Infinity}}
 function viewSettings(){$('ttl').textContent='الإعدادات';const d=dataSize();let th='auto';try{th=localStorage.getItem('hub_theme')||'auto'}catch(e){}
  const seg=(v,l)=>`<button onclick="setTheme('${v}')" style="flex:1;padding:10px 6px;border-radius:14px;font:inherit;font-size:13px;border:2px solid ${th===v?'var(--pr)':'var(--bd)'};background:${th===v?'var(--pr)':'var(--card)'};color:${th===v?'#fff':'var(--tx)'}">${l}</button>`;
  const row=(t,sub,fn,ic)=>`<div onclick="${fn}" style="display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--bd);cursor:pointer"><div style="flex:1;min-width:0"><b style="font-size:15px">${t}</b>${sub?`<div style="font-size:12px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div><span style="color:var(--mut);font-size:18px">‹</span></div>`;
  $('app').innerHTML=`<h2 style="margin:4px 2px 14px">الإعدادات</h2>
  <div class="card"><b style="font-size:13px;color:var(--mut)">الحساب</b><div style="margin-top:6px"><b style="font-size:15px;direction:ltr;display:block">${esc(ADMIN)}</b><div style="font-size:12px;color:var(--mut);margin-top:2px">بياناتك كلها في حساب Google ده</div></div><button class="btn s" style="margin-top:10px" onclick="signOut()">تسجيل الخروج</button></div>
- <div class="card"><b style="font-size:13px;color:var(--mut)">المزامنة</b><div id="setst" style="font-size:13px;margin-top:6px">آخر حالة: ${esc($('sy').textContent||'—')}</div><div style="font-size:12px;color:var(--mut);margin-top:2px">آخر مزامنة ناجحة: ${lastSync()}</div><button class="btn" style="margin-top:10px" onclick="syncNow(true).then(()=>{toast('تمت المزامنة');route()})">زامن الآن</button><div style="font-size:12px;color:var(--mut);margin-top:8px">البيانات بتتزامن مع تاب Hub في شيت صلاحيات الأصناف، وبتشتغل من غير نت وتترفع أول ما يرجع.</div></div>
+ ${(()=>{const age=syncAge(),pend=pendingCount(),ok=age<6e5&&!pend,mid=age<36e5;const col=ok?'#059669':mid?'#d97706':'#dc2626';const st=ok?'كل حاجة مترفعة':pend?('فاضل يترفع '+pend+' تغيير'):'آخر مزامنة قديمة شوية';return '<div class="card" style="border:1px solid '+col+'"><div style="display:flex;align-items:center;gap:10px"><span style="width:11px;height:11px;border-radius:50%;background:'+col+';flex:none"></span><div style="flex:1"><b style="font-size:15px">'+st+'</b><div style="font-size:12px;color:var(--mut);margin-top:2px">آخر مزامنة: '+lastSync()+' · '+dataSize().n+' مفتاح · '+dataSize().kb+' كيلو</div></div></div><button class="btn" style="margin-top:10px" onclick="syncNowUI()">زامن الآن</button><div style="font-size:12px;color:var(--mut);margin-top:8px;line-height:1.7">بياناتك بتترفع على تاب Hub في شيت صلاحيات الأصناف في حسابك. لو مسحت التطبيق أو غيّرت الموبايل، سجّل دخول بنفس الحساب وكل حاجة ترجع زي ما هي.</div></div>'})()}
+ <div class="card"><b style="font-size:13px;color:var(--mut)">اللي محفوظ عندك</b><div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px">${dataInventory().map(x=>'<div style="display:flex;justify-content:space-between;gap:6px"><span style="color:var(--mut)">'+esc(x.t)+'</span><b>'+x.n.toLocaleString('ar-EG')+'</b></div>').join('')}</div><div style="font-size:12px;color:var(--mut);margin-top:10px;line-height:1.7">كل الأرقام دي مترفعة على حسابك، مش على الموبايل بس. المذكرات بتترفع مشفرة، ومفتاحها الرقم السري بتاعك.</div></div>
  <div class="card"><b style="font-size:13px;color:var(--mut)">المظهر</b><div style="display:flex;gap:8px;margin-top:10px">${seg('auto','تلقائي')}${seg('light','نهاري')}${seg('dark','ليلي')}</div></div>
  <div class="card"><b style="font-size:13px;color:var(--mut)">الأمان</b>${row('قفل مذكراتي','رقم سري 6 أرقام أو كلمة سر',"go('journal/settings')")}</div>
  <div class="card"><b style="font-size:13px;color:var(--mut)">البيانات</b><div style="font-size:13px;margin-top:6px">${d.n} مفتاح محفوظ · حوالي ${d.kb} كيلو</div><div style="font-size:12px;color:var(--mut);margin-top:4px">آخر نسخة احتياطية: ${lastBk()}</div><button class="btn s" style="margin-top:10px" onclick="backupKV()">انسخ نسخة احتياطية</button><button class="btn s" style="margin-top:10px" onclick="backupFile()">نزّل ملف نسخة احتياطية</button><button class="btn s" style="margin-top:10px" onclick="restoreKV()">استرجاع من نسخة</button><div style="font-size:12px;color:var(--mut);margin-top:8px">النسخة بتتنسخ كنص JSON. خليها في مكان آمن، لأنها فيها بياناتك.</div></div>

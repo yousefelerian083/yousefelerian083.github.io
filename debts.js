@@ -25,8 +25,10 @@ function dClose(){const o=document.getElementById('dsh');if(o)o.remove()}
 window.dbSummary=function(){
   const all=dbAll().filter(d=>!d.del);
   let owe=0,due=0,openOwe=0,openDue=0;
-  all.forEach(d=>{const l=dbDone(d)?0:dbLeft(d);if(d.t==='owe'){owe+=l;if(!dbDone(d))openOwe++}else{due+=l;if(!dbDone(d))openDue++}});
-  return{t:all.length,owe:owe,due:due,openOwe:openOwe,openDue:openDue};
+  let late=0,soon=0,lateName='';
+  all.forEach(d=>{const done=dbDone(d),l=done?0:dbLeft(d);if(d.t==='owe'){owe+=l;if(!done)openOwe++}else{due+=l;if(!done)openDue++}
+    if(!done&&d.due){const dl=dDays(d.due);if(dl<0){late++;if(!lateName)lateName=d.n||''}else if(dl<=7)soon++}});
+  return{t:all.length,owe:owe,due:due,openOwe:openOwe,openDue:openDue,late:late,soon:soon,lateName:lateName};
 };
 
 /* ---------- list screen ---------- */

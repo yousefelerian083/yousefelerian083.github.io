@@ -67,9 +67,11 @@ function gSettleCalc(g,leaveD){
 window.gamSettleCalc=gSettleCalc;
 
 window.gamDueTotal=function(){const m=curYM();return G().filter(g=>!g.del&&!g.leftD).reduce((s,g)=>{const c=gCalc(g);return s+(c.pays.indexOf(m)<0&&monDiff(c.startYM,m)>=0&&monDiff(c.startYM,m)<c.months?c.inst:0)},0)};
-window.gamSummary=function(){const list=G().filter(g=>!g.del&&!g.leftD);let monthly=0,next=null,unpaid=0;
-  list.forEach(g=>{const c=gCalc(g);const i=monDiff(c.startYM,curYM());if(i>=0&&i<c.months)monthly+=c.inst;if(c.unpaidDue.length){unpaid++;if(!next||c.nextDate<next)next=c.nextDate}});
-  return{n:list.length,monthly:monthly,unpaid:unpaid,next:next}};
+window.gamSummary=function(){const list=G().filter(g=>!g.del&&!g.leftD);let monthly=0,next=null,unpaid=0,over=0,overAmt=0,collect=0;
+  list.forEach(g=>{const c=gCalc(g);const i=monDiff(c.startYM,curYM());if(i>=0&&i<c.months)monthly+=c.inst;
+   if(c.unpaidDue.length){unpaid++;over+=c.unpaidDue.length;overAmt+=c.unpaidDue.length*c.inst;if(!next||c.nextDate<next)next=c.nextDate}
+   if(c.payYM===curYM()&&!c.collected)collect+=c.payoutAmt});
+  return{n:list.length,monthly:monthly,unpaid:unpaid,next:next,over:over,overAmt:overAmt,collect:collect}};
 
 /* ---------- list ---------- */
 window.viewGam=function(){
@@ -101,7 +103,9 @@ window.viewGam=function(){
     for(let i=0;i<c.months;i++){const m=addM(c.startYM,i),isPaid=c.pays.indexOf(m)>=0,isDue=c.unpaidDue.indexOf(m)>=0,isPayout=(i===c.order-1);
       s+='<div title="'+ymLabel(m)+'" onclick="gamToggle(\''+g.id+'\',\''+m+'\')" style="width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer;background:'+(isPaid?'#059669':isDue?'#f59e0b':'var(--bd)')+';color:'+(isPaid||isDue?'#fff':'var(--mut)')+'">'+(isPayout?'★':(i+1).toLocaleString('ar-EG'))+'</div>'}
     s+='</div>';
+    if(c.unpaidDue.length)s+='<div style="margin-top:10px;font-size:12.5px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:12px;padding:9px 11px;line-height:1.9">متأخر عليك: <b>'+nf(c.unpaidDue.length)+' قسط</b> = <b>'+nf(c.unpaidDue.length*c.inst)+' ج.م</b><div style="font-size:11.5px;color:var(--mut)">أقدمها شهر '+ymLabel(c.unpaidDue[0])+'</div></div>';
     if(c.nextDate&&c.unpaidDue.length)s+='<button class="btn s" style="margin:12px 0 0;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff" onclick="gamToggle(\''+g.id+'\',\''+c.nextDue+'\')">علّم قسط '+ymLabel(c.nextDue)+' مدفوع</button>';
+    if(c.unpaidDue.length>1)s+='<button class="btn s" style="margin:8px 0 0" onclick="gamPayDue(\''+g.id+'\')">علّم الـ'+nf(c.unpaidDue.length)+' أقساط المتأخرة مدفوعة</button>';
     s+='<button class="btn s" style="margin:8px 0 0" onclick="gamSettle(\''+g.id+'\')">تصفية / خروج من الجمعية</button>';
     s+='</div>';return s};
   list.forEach(g=>{h+=card(g)});
@@ -163,6 +167,11 @@ window.gamSave=function(){
   GS(list);gClose();hap(10);toast('اتحفظت');viewGam();
 };
 window.gamDel=function(){if(!confirm('تحذف الجمعية دي؟'))return;GS(G().map(x=>x.id===gEdit?Object.assign({},x,{del:1}):x));gClose();toast('اتحذفت');viewGam()};
+window.gamPayDue=function(id){const list=G(),i=list.findIndex(x=>x.id===id);if(i<0)return;const c=gCalc(list[i]);
+ if(!c.unpaidDue.length){toast('مفيش أقساط متأخرة');return}
+ if(!confirm('تعلّم '+c.unpaidDue.length+' قسط متأخر ('+c.unpaidDue.length*c.inst+' ج.م) مدفوعين؟'))return;
+ const g=Object.assign({},list[i]),pays=(g.pays||[]).slice();c.unpaidDue.forEach(m=>{if(pays.indexOf(m)<0)pays.push(m)});
+ g.pays=pays;list[i]=g;GS(list);hap(12);toast('اتعلموا مدفوعين');viewGam()};
 window.gamToggle=function(id,m){const list=G(),i=list.findIndex(x=>x.id===id);if(i<0)return;const g=Object.assign({},list[i]),pays=(g.pays||[]).slice(),k=pays.indexOf(m);
   if(k>=0)pays.splice(k,1);else pays.push(m);g.pays=pays;list[i]=g;GS(list);hap(10);viewGam()};
 

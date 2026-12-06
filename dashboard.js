@@ -16,10 +16,10 @@ window.viewToday=function(){$('ttl').textContent='اليوم';const k=dToday();
  let h='<h2 style="margin:2px 2px 12px">النهاردة</h2>';
  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">';
  const tile=(v,l,sub,fn,c1,c2)=>'<div class="card" style="margin:0;padding:14px;background:linear-gradient(135deg,'+c1+','+c2+');color:#fff;border:0;cursor:pointer" onclick="'+fn+'"><div style="font-size:12px;opacity:.9">'+l+'</div><b style="font-size:24px;display:block;margin-top:2px">'+v+'</b><div style="font-size:11px;opacity:.9;margin-top:2px">'+sub+'</div></div>';
- h+=tile(dueTasks.length,'مهام مستحقة',dueTasks.length?'محتاجة شغل النهاردة':'كله متظبط',"go('study')",'#2563eb','#0891b2');
- h+=tile(cards.length,'كروت للمراجعة',cards.length?'مراجعة سريعة':'مفيش مستحق',"go('cards')",'#7c3aed','#2563eb');
- h+=tile(hDone+'/'+hs.length,'عادات','خلصت النهاردة',"go('habits')",'#059669','#22c55e');
- h+=tile(sp?dnf(sp)+' ج.م':'0','مصروف النهاردة',fm?('تركيز '+fm+' دقيقة'):'لسه مفيش تركيز',"go('expenses')",'#dc2626','#f59e0b');
+ h+=tile(dnf(dueTasks.length),'مهام مستحقة',dueTasks.length?'محتاجة شغل النهاردة':'كله متظبط',"go('study')",'#2563eb','#0891b2');
+ h+=tile(dnf(cards.length),'كروت للمراجعة',cards.length?'مراجعة سريعة':'مفيش مستحق',"go('cards')",'#7c3aed','#2563eb');
+ h+=tile(dnf(hDone)+'/'+dnf(hs.length),'عادات','خلصت النهاردة',"go('habits')",'#059669','#22c55e');
+ h+=tile(sp?dnf(sp)+' ج.م':'٠','مصروف النهاردة',fm?('تركيز '+dnf(fm)+' دقيقة'):'لسه مفيش تركيز',"go('expenses')",'#dc2626','#f59e0b');
  h+='</div>';
  const ssum=(typeof stockSummary==='function')?stockSummary():null;
  if(ssum&&(ssum.exp||ssum.soon))h+='<div class="card" style="margin-top:14px;display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'stock\')"><span class="sr" style="background:linear-gradient(135deg,#2563eb,#06b6d4)">'+((typeof IC!=='undefined'&&IC.stock)||'')+'</span><div style="flex:1"><b style="font-size:14px">صلاحيات الأصناف</b><div style="font-size:12px;color:var(--mut)">'+(ssum.exp?ssum.exp+' منتهي':'')+(ssum.exp&&ssum.soon?' · ':'')+(ssum.soon?ssum.soon+' قرب ينتهي خلال '+ssum.am+' شهر':'')+' · اضغط تفتح Stock</div></div><span style="color:var(--mut)">‹</span></div>';
@@ -34,12 +34,12 @@ window.viewToday=function(){$('ttl').textContent='اليوم';const k=dToday();
  if(run){const left=(typeof fsecsLeft==='function')?fsecsLeft(run):0;h+='<div class="card" style="margin-top:14px;background:linear-gradient(135deg,#0f766e,#0891b2);color:#fff;border:0;cursor:pointer" onclick="go(\'timer\')"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:12px;opacity:.9">جلسة تركيز شغالة</div><b style="font-size:20px">'+fmmss(left)+'</b><div style="font-size:12px;opacity:.9">'+esc(run.label||'بدون عنوان')+'</div></div><span style="font-size:26px">▶</span></div></div>'}
  let todo=[];
  dueTasks.slice(0,4).forEach(t=>todo.push({i:'📌',t:t.t,s:(t.d<k?'متأخر · ':'')+(typeof sCourseName==='function'?sCourseName(t.cid):'')+' · '+(t.ty==='exam'?'امتحان':t.ty==='proj'?'مشروع':t.ty==='study'?'مذاكرة':'واجب'),fn:"go('study')"}));
- if(cards.length)todo.push({i:'🃏',t:'راجع '+cards.length+' كارت',s:'تكرار متباعد',fn:"go('cards')"});
+ if(cards.length)todo.push({i:'🃏',t:'راجع '+dnf(cards.length)+' كارت',s:'تكرار متباعد',fn:"go('cards')"});
 
 
  if(dsum&&dsum.late)todo.unshift({i:'💸',t:dnf(dsum.late)+' دين متأخر'+(dsum.lateName?' ('+dsum.lateName+')':''),s:'شوف الديون وسجّل سداد',fn:"go('debts')"});
- if(gs.length)todo.push({i:'🎯',t:'أهدافك: '+gs.length+' هدف',s:'راجع خطوة واحدة النهاردة',fn:"go('goals')"});
- h+='<div class="card" style="margin-top:14px"><b style="font-size:14px">اعمل إيه دلوقتي</b>'+(todo.length?todo.map(x=>'<div onclick="'+x.fn+'" style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer"><span style="font-size:18px">'+x.i+'</span><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(x.t)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(x.s)+'</div></div><span style="color:var(--mut)">‹</span></div>').join(''):'<div style="color:var(--mut);font-size:13px;padding:8px 0">مفيش حاجة مستحقة. لو عايز تبدأ حاجة: جلسة تركيز 25 دقيقة.</div>')+'</div>';
+ if(gs.length)todo.push({i:'🎯',t:'أهدافك: '+dnf(gs.length)+' هدف',s:'راجع خطوة واحدة النهاردة',fn:"go('goals')"});
+ h+='<div class="card" style="margin-top:14px"><b style="font-size:14px">اعمل إيه دلوقتي</b>'+(todo.length?todo.map(x=>'<div onclick="'+x.fn+'" style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer"><span style="font-size:18px">'+x.i+'</span><div style="flex:1;min-width:0"><b style="font-size:14px">'+esc(x.t)+'</b><div style="font-size:12px;color:var(--mut)">'+esc(x.s)+'</div></div><span style="color:var(--mut)">‹</span></div>').join(''):'<div style="color:var(--mut);font-size:13px;padding:8px 0">مفيش حاجة مستحقة. لو عايز تبدأ حاجة: جلسة تركيز ٢٥ دقيقة.</div>')+'</div>';
  h+='<div style="display:flex;gap:8px;margin-top:12px"><button class="btn s" style="margin:0;flex:1" onclick="go(\'timer\')">▶ تركيز</button><button class="btn s" style="margin:0;flex:1" onclick="go(\'study\')">+ مهمة</button><button class="btn s" style="margin:0;flex:1" onclick="go(\'notes\')">+ فكرة</button></div>';
  $('app').innerHTML=h};
 

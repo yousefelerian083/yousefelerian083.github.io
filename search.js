@@ -1,7 +1,8 @@
 /* Global search across hub modules: notes, tasks, cards, habits, goals, expenses, reviews, books, journal (if unlocked). */
 let sq='';
 const sJ=(k,d)=>{try{const v=kvGet(k);return v?JSON.parse(v):d}catch(e){return d}};
-const sLow=s=>String(s==null?'':s).toLowerCase();
+/* Arabic-tolerant matching: no diacritics, أإآ=ا, ى=ي, ة=ه, Arabic digits=western, leading ال ignored */
+const sLow=s=>String(s==null?'':s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/(^|\s)ال(?=\S{2})/g,'$1');
 const SCOL={coin:['#b45309','#dc2626'],bulb:['#7c3aed','#f59e0b'],books:['#2563eb','#0891b2'],layers:['#7c3aed','#2563eb'],habit:['#f97316','#ec4899'],goal:['#2563eb','#06b6d4'],wallet:['#059669','#0891b2'],calm:['#0e7490','#22c55e'],journal:['#059669','#22c55e']};
 function sIcon(k){const c=SCOL[k]||['#64748b','#334155'],g=(typeof IC!=='undefined'&&IC[k])||'';return '<span class="sr" style="background:linear-gradient(135deg,'+c[0]+','+c[1]+')">'+g+'</span>'}
 function sHit(mod,icon,title,sub,fn,rank){return {mod,icon,title,sub,fn,rank:rank||0}}
@@ -28,6 +29,16 @@ function sCollect(q){
     if(sLow(nm).indexOf(ql)<0&&sLow(nt).indexOf(ql)<0)return;
     const paid=(d.pays||[]).reduce((a,p)=>a+(+p.a||0),0),left=Math.max(0,Math.round(((+d.a||0)-paid)*100)/100),done=!!d.set||left<=0;
     out.push(sHit('ديون','coin',(d.t==='owe'?'عليا لـ ':'ليا عند ')+nm,(done?'اتقفل':left.toLocaleString('ar-EG')+' ج.م فاضل')+(d.due?' · مستحق '+new Date(d.due+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'short'}):''),"go('debts/"+d.id+"')",2))});
+  // Stock items (live rows, same source Home uses)
+  try{const si=JSON.parse(localStorage.getItem('stock_items')||'[]')||[];const seen={};
+   if(Array.isArray(si))si.forEach(i=>{if(!i||i.del||i.deleted||i.archived||i.trash)return;const nm=String(i.name||''),bc=String(i.barcode||'');
+    if(sLow(nm).indexOf(ql)<0&&bc.indexOf(q.trim())<0)return;const k=bc||'n:'+nm;if(seen[k])return;seen[k]=1;
+    out.push(sHit('ستوك','layers',nm||bc,(bc?bc+' · ':'')+(i.exp?'ينتهي '+(typeof dfmt==='function'?dfmt(i.exp):i.exp):'صنف'),"go('stock')",2))})}catch(e){}
+  // leave log notes
+  try{const lv=sJ('w_leave',null);if(lv&&Array.isArray(lv.taken))lv.taken.forEach(x=>{if(x.del)return;const nt=String(x.note||'');if(!nt||sLow(nt).indexOf(ql)<0)return;
+    out.push(sHit('إجازاتي','calm',nt,(typeof dfmt==='function'?dfmt(x.d):x.d)+' · '+(+x.days||0).toLocaleString('ar-EG')+' يوم',"go('leave')",1))})}catch(e){}
+  // card decks
+  sJ('k_decks',[]).forEach(d=>{if(d.x)return;if(sLow(d.n||d.name).indexOf(ql)>=0)out.push(sHit('كروت','layers',d.n||d.name,'مجموعة كروت',"go('cards')",2))});
   // reviews
   Object.keys(KV).forEach(k=>{
     if(k.indexOf('r_')!==0)return;const r=sJ(k,null);if(!r||!r.at)return;
@@ -46,7 +57,7 @@ function sCollect(q){
 }
 function sRes(q){
   const t=q.trim();
-  if(t.length<2)return '<div class="card" style="text-align:center;color:var(--mut)">اكتب حرفين على الأقل. البحث بيشمل الأفكار، المهام، الكروت، العادات، الأهداف، المصاريف، الديون، المراجعات، الكتب'+(typeof JD!=='undefined'&&JD?'، ومذكراتك المفتوحة':'')+'.</div>';
+  if(t.length<2)return '<div class="card" style="text-align:center;color:var(--mut)">اكتب حرفين على الأقل. البحث بيشمل الأفكار، المهام، الكروت، العادات، الأهداف، المصاريف، الديون، المراجعات، الكتب، أصناف ستوك، وإجازاتي'+(typeof JD!=='undefined'&&JD?'، ومذكراتك المفتوحة':'')+'.</div>';
   const r=sCollect(t);
   if(!r.length)return '<div class="card" style="text-align:center;color:var(--mut)">مفيش نتيجة لـ "'+esc(t)+'". جرّب كلمة أقصر.</div>';
   const groups={};r.forEach(x=>{(groups[x.mod]=groups[x.mod]||[]).push(x)});

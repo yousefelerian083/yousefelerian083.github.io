@@ -1,4 +1,5 @@
 /* Weekly review screen: aggregates focus, habits, cards, expenses, mood and reviews for the last 7 days vs the 7 before. */
+const wnf=n=>{try{return Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:1})}catch(e){return String(n||0)}};
 const wPad=n=>String(n).padStart(2,'0');
 const wKey=d=>d.getFullYear()+'-'+wPad(d.getMonth()+1)+'-'+wPad(d.getDate());
 function wRange(startAgo,endAgo){const out=[];for(let i=startAgo;i>=endAgo;i--){const d=new Date();d.setDate(d.getDate()-i);out.push(wKey(d))}return out}
@@ -22,14 +23,14 @@ window.viewWeek=function(){
   const cur=wRange(6,0),prev=wRange(13,7);
   const a=wStats(cur),b=wStats(prev);
   const pct=(x,y)=>y>0?Math.round((x-y)/y*100):(x>0?100:0);
-  const arrow=(x,y,goodUp)=>{if(!y&&!x)return '<span style="color:var(--mut)">—</span>';const d=pct(x,y);if(Math.abs(d)<5)return '<span style="color:var(--mut)">زي الأسبوع اللي فات</span>';const up=d>0,good=goodUp?up:!up;return '<span style="color:'+(good?'#059669':'#dc2626')+'">'+(up?'↑':'↓')+' '+Math.abs(d)+'%</span>'};
+  const arrow=(x,y,goodUp)=>{if(!y&&!x)return '<span style="color:var(--mut)">—</span>';const d=pct(x,y);if(Math.abs(d)<5)return '<span style="color:var(--mut)">زي الأسبوع اللي فات</span>';const up=d>0,good=goodUp?up:!up;return '<span style="color:'+(good?'#059669':'#dc2626')+'">'+(up?'↑':'↓')+' '+wnf(Math.abs(d))+'%</span>'};
   const from=new Date();from.setDate(from.getDate()-6);
   const range=from.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' - '+new Date().toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
   let h='<h2 style="margin:2px 2px 4px">أسبوعك</h2><p class="sub" style="margin:0 2px 12px">'+range+'</p>';
   const tile=(v,l,sub,c1,c2)=>'<div class="card" style="margin:0;padding:14px;background:linear-gradient(135deg,'+c1+','+c2+');color:#fff;border:0"><div style="font-size:12px;opacity:.9">'+l+'</div><b style="font-size:24px;display:block;margin-top:2px">'+v+'</b><div style="font-size:11px;opacity:.92;margin-top:3px">'+sub+'</div></div>';
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">';
   h+=tile(wNum(a.focus)+' د',"تركيز",arrow(a.focus,b.focus,true),'#dc2626','#f59e0b');
-  h+=tile(a.hSlots?Math.round(a.hDone/a.hSlots*100)+'%':'—',"عادات",arrow(a.hDone,b.hDone,true),'#059669','#22c55e');
+  h+=tile(a.hSlots?wnf(Math.round(a.hDone/a.hSlots*100))+'%':'—',"عادات",arrow(a.hDone,b.hDone,true),'#059669','#22c55e');
   h+=tile(wNum(a.cards),"كروت",arrow(a.cards,b.cards,true),'#7c3aed','#2563eb');
   h+=tile(wNum(a.spend)+' ج.م',"مصروف",arrow(a.spend,b.spend,false),'#0891b2','#0f766e');
   h+='</div>';
@@ -38,7 +39,7 @@ window.viewWeek=function(){
   if(a.focus>0&&a.focus>=b.focus)notes.push('تركيزك '+wNum(a.focus)+' دقيقة، أحسن من الأسبوع اللي فات.');
   if(a.hSlots&&a.hDone/a.hSlots<0.5)notes.push('عاداتك أقل من النص. قلل عدد العادات أو صغّرها.');
   if(a.hSlots&&a.hDone/a.hSlots>=0.8)notes.push('التزامك بالعادات عالي — ده أهم مؤشر في الصفحة.');
-  if(a.cards===0)notes.push('مفيش كروت مراجعة الأسبوع ده. 10 دقايق مراجعة بتفرق قبل الامتحان.');
+  if(a.cards===0)notes.push('مفيش كروت مراجعة الأسبوع ده. ١٠ دقايق مراجعة بتفرق قبل الامتحان.');
   if(a.revs>=5&&a.mood>=4)notes.push('أغلب أيامك حلوة. اكتب في المراجعة إيه اللي بتعمله فيهم.');
   if(a.revs>=5&&a.mood<=2.5)notes.push('حالتك واطية الأسبوع ده. خفف الحمل شوية ونام كويس، وكلّم حد تثق فيه.');
   if(!notes.length)notes.push('لسه مفيش بيانات كفاية الأسبوع ده. استخدم التطبيق يومين وهتلاقي صورة أوضح.');

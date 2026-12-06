@@ -5,9 +5,10 @@
 (function(){
 const dnf=n=>Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2});
 const dToday=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-const dDays=d=>{const a=new Date(d+'T12:00:00'),b=new Date();b.setHours(12,0,0,0);return Math.round((a-b)/864e5)};
-const dLong=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
-const dShort=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}catch(e){return d}};
+const dOK=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''));
+const dDays=d=>{if(!dOK(d))return NaN;const a=new Date(d+'T12:00:00'),b=new Date();b.setHours(12,0,0,0);return Math.round((a-b)/864e5)};
+const dLong=d=>{if(!dOK(d))return '—';try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+const dShort=d=>{if(!dOK(d))return '—';try{return new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}catch(e){return d}};
 const dbAll=()=>{try{const a=JSON.parse(kvGet('x_debts')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const dbSave=a=>kvSet('x_debts',JSON.stringify(a));
 const dbPaid=d=>(d.pays||[]).reduce((s,p)=>s+(+p.a||0),0);
@@ -27,7 +28,7 @@ window.dbSummary=function(){
   let owe=0,due=0,openOwe=0,openDue=0;
   let late=0,soon=0,lateName='';
   all.forEach(d=>{const done=dbDone(d),l=done?0:dbLeft(d);if(d.t==='owe'){owe+=l;if(!done)openOwe++}else{due+=l;if(!done)openDue++}
-    if(!done&&d.due){const dl=dDays(d.due);if(dl<0){late++;if(!lateName)lateName=d.n||''}else if(dl<=7)soon++}});
+    if(!done&&d.due){const dl=dDays(d.due);if(!isFinite(dl)){}else if(dl<0){late++;if(!lateName)lateName=d.n||''}else if(dl<=7)soon++}});
   /* net per person: if the same person owes me and I owe them, one balance remains */
   const pm={};all.forEach(d=>{const k=(String(d.n||'').trim().toLowerCase())||'—';const l=dbDone(d)?0:dbLeft(d);pm[k]=pm[k]||0;pm[k]+=(d.t==='owe'?-l:l)});
   let nOwe=0,nDue=0,cOwe=0,cDue=0;Object.keys(pm).forEach(k=>{if(pm[k]<0){nOwe-=pm[k];cOwe++}else if(pm[k]>0){nDue+=pm[k];cDue++}});
@@ -65,7 +66,7 @@ window.viewDebts=function(){
   h+='<div style="font-size:12px;color:var(--mut);margin:0 4px 12px;line-height:1.7">الديون لوحدها هنا، مش بتتحسب في مصاريف الشهر ولا في الدخل. لو نفس الشخص ليه وعليه، بنحسبها بالصافي في سطر واحد. وقت السداد تقدر تختار إنه يتسجل في مصاريف الشهر.</div>';
   const row=d=>{const l=dbLeft(d),done=dbDone(d),paid=dbPaid(d),pct=Math.min(100,Math.round(paid/(+d.a||1)*100));
     const dl=d.due?dDays(d.due):null;
-    const dueTxt=d.due?(dl<0?'متأخر '+Math.abs(dl)+' يوم':dl===0?'مستحق النهاردة':'فاضل '+dl+' يوم'):'';
+    const dueTxt=(d.due&&isFinite(dl))?(dl<0?'متأخر '+Math.abs(dl)+' يوم':dl===0?'مستحق النهاردة':'فاضل '+dl+' يوم'):'';
     return '<div class="card" onclick="go(\'debts/'+d.id+'\')" style="padding:12px;margin:8px 0;cursor:pointer;'+(done?'opacity:.7':'')+'">'
      +'<div style="display:flex;align-items:center;gap:10px"><div style="width:38px;height:38px;flex:none;border-radius:12px;background:'+(d.t==='owe'?'#fee2e2':'#dcfce7')+';color:'+(d.t==='owe'?'#b91c1c':'#047857')+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">'+esc((d.n||'؟').trim().slice(0,1))+'</div>'
      +'<div style="flex:1;min-width:0"><b style="font-size:15px">'+esc(d.n||'بدون اسم')+'</b>'
@@ -134,7 +135,7 @@ window.viewDebt=function(id){
    +'<b style="font-size:30px;display:block;margin:6px 0 2px;line-height:1.2">'+dnf(done?0:left)+'<span style="font-size:13px;font-weight:400;opacity:.9"> ج.م '+(done?'— اتقفل':'فاضل')+'</span></b>'
    +'<div style="font-size:12px;opacity:.92">الأصل '+dnf(d.a)+' ج.م · اتسدد '+dnf(paid)+'</div>'
    +'<div style="height:9px;border-radius:6px;background:rgba(255,255,255,.25);margin:11px 0 0;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#fff;border-radius:6px;margin-inline-start:auto"></div></div>'
-   +'<div style="display:flex;justify-content:space-between;font-size:12px;opacity:.92;margin-top:6px"><span>من '+dShort(d.d)+'</span>'+(d.due?'<span>'+dLong(d.due)+' · '+(done?'':dl<0?'متأخر '+Math.abs(dl)+' يوم':dl===0?'النهاردة':'فاضل '+dl+' يوم')+'</span>':'<span>مفيش ميعاد محدد</span>')+'</div></div>';
+   +'<div style="display:flex;justify-content:space-between;font-size:12px;opacity:.92;margin-top:6px"><span>من '+dShort(d.d)+'</span>'+(d.due?'<span>'+dLong(d.due)+' · '+(done?'':!isFinite(dl)?'':dl<0?'متأخر '+Math.abs(dl)+' يوم':dl===0?'النهاردة':'فاضل '+dl+' يوم')+'</span>':'<span>مفيش ميعاد محدد</span>')+'</div></div>';
   if(d.n2)h+='<div class="card" style="font-size:13px;color:var(--mut)">'+esc(d.n2)+'</div>';
   if(!done)h+='<button class="btn" onclick="dbPay()">+ سداد'+(paid?'':'')+'</button>';
   h+='<button class="btn" style="background:var(--card);color:var(--tx);box-shadow:none;border:1px solid var(--bd)" onclick="dbEdit(\''+d.id+'\')">تعديل البيانات</button>';

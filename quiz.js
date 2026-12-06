@@ -46,13 +46,22 @@ window.qzPick=function(i){if(!QS||QS.rev)return;QS.ans[QS.i]=i;hap(8);qzRender()
 window.qzNext=function(){if(!QS)return;if(QS.ans[QS.i]===undefined){toast('اختار إجابة الأول');return}
   if(QS.i<QS.qs.length-1){QS.i++;qzRender()}else{QS.rev=true;qzFinish();qzRender()}};
 window.qzBack=function(){if(QS&&QS.i>0){QS.i--;qzRender()}};
+/* retry only the questions answered wrong; the session is marked so results stay honest */
+window.qzWrong=function(){
+  if(!QS)return;
+  const wrong=QS.qs.filter((q,i)=>QS.ans[i]!==q.a);
+  if(!wrong.length){toast('مفيش أسئلة غلط');return}
+  const p=QS;
+  QS={b:p.b,ci:p.ci,title:p.title,qs:wrong.map(q=>Object.assign({},q)),i:0,ans:[],rev:false,retry:true};
+  qzRender();
+};
 function qzFinish(){
   let sc=0;const byCh={};
   QS.qs.forEach((q,i)=>{const ok=QS.ans[i]===q.a;if(ok)sc++;
     const t=q.chT||('درس '+(q.ch+1));byCh[t]=byCh[t]||{ok:0,n:0};byCh[t].n++;if(ok)byCh[t].ok++});
   const weak=Object.keys(byCh).filter(t=>byCh[t].ok/byCh[t].n<0.6);
   QS.sc=sc;
-  const all=qRes();all.push({b:QS.b,ci:QS.ci,sc:sc,tot:QS.qs.length,at:Date.now(),weak:weak});qSave(all);
+  const all=qRes();all.push({b:QS.b,ci:QS.ci,sc:sc,tot:QS.qs.length,at:Date.now(),weak:weak,retry:QS.retry?1:0});qSave(all);
   hap([15,30,15]);
 }
 function qzResult(){
@@ -61,14 +70,16 @@ function qzResult(){
   const weak=Object.keys(byCh).filter(t=>byCh[t].ok/byCh[t].n<0.6);
   const col=pct>=85?'#059669':pct>=60?'#d97706':'#dc2626';
   const msg=pct>=85?'فاهم كويس. جرّب اختبار الكتاب كله.':pct>=60?'أساس كويس، راجع المواضيع الضعيفة تحت.':'محتاج ترجع للدروس دي تاني، وبعدها أعد الاختبار.';
-  let h='<div class="card" style="text-align:center;padding:20px"><div style="font-size:12px;color:var(--mut)">نتيجتك</div><b style="font-size:40px;display:block;line-height:1.2;color:'+col+'">'+sc.toLocaleString('ar-EG')+' من '+n.toLocaleString('ar-EG')+'</b><div style="font-size:13px;color:var(--mut);margin-top:2px">'+pct+'% · '+esc(msg)+'</div></div>';
-  if(weak.length)h+='<div class="card" style="border:1px solid #f59e0b"><b>مواضيع تراجعها</b><ul style="margin:8px 0 0;padding-inline-start:18px;line-height:1.9;font-size:14px">'+weak.map(t=>'<li>'+esc(t)+' — '+byCh[t].ok+'/'+byCh[t].n+'</li>').join('')+'</ul></div>';
+  let h='<div class="card" style="text-align:center;padding:20px"><div style="font-size:12px;color:var(--mut)">نتيجتك</div><b style="font-size:40px;display:block;line-height:1.2;color:'+col+'">'+sc.toLocaleString('ar-EG')+' من '+n.toLocaleString('ar-EG')+'</b><div style="font-size:13px;color:var(--mut);margin-top:2px">'+pct.toLocaleString('ar-EG')+'% · '+esc(msg)+'</div></div>';
+  if(weak.length)h+='<div class="card" style="border:1px solid #f59e0b"><b>مواضيع تراجعها</b><ul style="margin:8px 0 0;padding-inline-start:18px;line-height:1.9;font-size:14px">'+weak.map(t=>'<li>'+esc(t)+' — '+byCh[t].ok.toLocaleString('ar-EG')+'/'+byCh[t].n.toLocaleString('ar-EG')+'</li>').join('')+'</ul></div>';
   else h+='<div class="card" style="border:1px solid #059669;font-size:14px">مفيش موضوع ضعيف واضح. كل درس جبت فيه فوق النص.</div>';
   h+='<div class="card"><b>المراجعة</b>'+QS.qs.map((q,i)=>{const ok=QS.ans[i]===q.a;const chosen=q._sh.find(o=>o.i===QS.ans[i]);const right=q._sh.find(o=>o.i===q.a);
     return '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)"><div style="font-size:14px;line-height:1.7"><b>'+(i+1).toLocaleString('ar-EG')+'.</b> '+esc(q.q)+'</div>'
     +'<div style="font-size:13px;margin-top:6px;color:'+(ok?'#059669':'#dc2626')+'">'+(ok?'✓ إجابتك صح':'✗ إجابتك: '+esc(chosen?chosen.o:'—'))+'</div>'
     +(ok?'':'<div style="font-size:13px;margin-top:4px;color:#059669">الصح: '+esc(right?right.o:'')+'</div>')
     +'<div style="font-size:13px;color:var(--mut);margin-top:6px;line-height:1.7">'+esc(q.e||'')+'</div></div>'}).join('')+'</div>';
+  const wn=QS.qs.filter((q,i)=>QS.ans[i]!==q.a).length;
+  if(wn)h+='<button class="btn" onclick="qzWrong()">أعد الأسئلة الغلط ('+wn.toLocaleString('ar-EG')+')</button>';
   h+='<button class="btn" onclick="qzStart(\''+QS.b+'\',\''+QS.ci+'\')">أعد الاختبار</button>';
   return h;
 }

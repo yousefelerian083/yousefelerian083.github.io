@@ -116,11 +116,12 @@ const DM_M=['يناير','فبراير','مارس','أبريل','مايو','يو
 const dmP=n=>String(n).padStart(2,'0');
 const dmDays=(y,m)=>new Date(y,m,0).getDate();
 const dmSty='flex:1;min-width:0;padding:12px 6px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;text-align:center';
-function dmOpts(arr,val){return arr.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(val)?' selected':'')+'>'+o[1]+'</option>').join('')}
+const ARn=n=>String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function dmOpts(arr,val){return arr.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(val)?' selected':'')+'>'+ARn(o[1])+'</option>').join('')}
 function dmSet(inp,iso){try{const w=inp._dmw;if(!w)return;const isM=inp.type==='month';const now=new Date();
   let y=iso&&iso.length>=7?+iso.slice(0,4):now.getFullYear(),mo=iso&&iso.length>=7?+iso.slice(5,7):now.getMonth()+1,d=(!isM&&iso&&iso.length>=10)?+iso.slice(8,10):now.getDate();
   const sd=w.querySelector('.dm-d'),sm=w.querySelector('.dm-m'),sy=w.querySelector('.dm-y');
-  if(sy&&!Array.prototype.some.call(sy.options,o=>+o.value===y)){const o=document.createElement('option');o.value=y;o.textContent=y;sy.appendChild(o);Array.prototype.sort.call(sy.options,(a,b)=>a.value-b.value)}
+  if(sy&&!Array.prototype.some.call(sy.options,o=>+o.value===y)){const o=document.createElement('option');o.value=y;o.textContent=ARn(y);sy.appendChild(o);Array.prototype.sort.call(sy.options,(a,b)=>a.value-b.value)}
   if(sd)sd.value=d;if(sm)sm.value=mo;if(sy)sy.value=y;inp.setAttribute('data-dm-iso',inp.value)}catch(e){}}
 function dmBuild(inp){try{
   const isM=inp.type==='month',iso=inp.value||'',now=new Date();
@@ -140,7 +141,7 @@ function dmBuild(inp){try{
     if(sd&&dd>max){dd=max;sd.value=max}
     const v=isM?(yy+'-'+dmP(mm)):(yy+'-'+dmP(mm)+'-'+dmP(dd));
     const dt=new Date(yy,mm-1,dd);
-    cap.textContent=isM?(DM_M[mm-1]+' '+yy):(dt.toLocaleDateString('ar-EG',{weekday:'long'})+' · '+dmP(dd)+'/'+dmP(mm)+'/'+yy);
+    cap.textContent=isM?(DM_M[mm-1]+' '+ARn(yy)):(dt.toLocaleDateString('ar-EG',{weekday:'long'})+' · '+ARn(dmP(dd)+'/'+dmP(mm)+'/'+yy));
     if(inp.value!==v){inp.value=v;inp.setAttribute('data-dm-iso',v);try{inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
     else inp.setAttribute('data-dm-iso',v)};
   w.addEventListener('change',sync);sync();
@@ -150,7 +151,7 @@ function dmifyAll(){try{
     if(!inp.hasAttribute('data-dm')){dmBuild(inp);return}
     const last=inp.getAttribute('data-dm-iso')||'';
     if(inp.value!==last){const v=inp.value;dmSet(inp,v);inp.setAttribute('data-dm-iso',v);const cap=inp._dmw&&inp._dmw.nextSibling;
-      if(cap&&cap.className==='dmcap'&&v.length>=10){const yy=+v.slice(0,4),mm=+v.slice(5,7),dd=+v.slice(8,10);cap.textContent=new Date(yy,mm-1,dd).toLocaleDateString('ar-EG',{weekday:'long'})+' · '+dmP(dd)+'/'+dmP(mm)+'/'+yy}}
+      if(cap&&cap.className==='dmcap'&&v.length>=10){const yy=+v.slice(0,4),mm=+v.slice(5,7),dd=+v.slice(8,10);cap.textContent=new Date(yy,mm-1,dd).toLocaleDateString('ar-EG',{weekday:'long'})+' · '+ARn(dmP(dd)+'/'+dmP(mm)+'/'+yy)}}
   });
 }catch(e){}}
 function dateEchoAll(){try{document.querySelectorAll('input[type=date]').forEach(dateEcho)}catch(e){}}
@@ -262,7 +263,7 @@ window.syncNowUI=function(){syncNow(true).then(()=>{toast('تمت المزامن
 function goBack(){const p=(location.hash.replace(/^#\/?/,'')||'').split('/');let t='';if(p[1]&&['books','journal','habits','goals'].indexOf(p[0])>=0)t=p[0];go(t)}
 function go(h){location.hash=h?'#/'+h:'#/'}
 function route(){if(!authed())return;const m=$('app');m.style.animation='none';void m.offsetWidth;m.style.animation='';const p=(location.hash.replace(/^#\/?/,'')||'').split('/');$('lockbtn').classList.add('hide');window.scrollTo(0,0);navRender();
- $('bk').style.display=p[0]?'grid':'none';$('blh').style.display=p[0]==='stock'?'grid':'none';document.querySelector('header').style.display='';if(p[0]==='stock')return viewStock(p[1]);if(p[0]==='habits')return viewHabits(p[1]);if(p[0]==='goals')return viewGoals(p[1]);if(p[0]==='expenses')return viewExpenses();if(p[0]==='leave')return p[1]?viewLeaveLog():viewLeave();if(p[0]==='hub')return viewHub(p[1]);if(p[0]==='debts')return p[1]?viewDebt(p[1]):viewDebts();if(p[0]==='gam')return viewGam();if(p[0]==='timer')return viewTimer();if(p[0]==='notes')return viewNotes();if(p[0]==='study')return viewStudy();if(p[0]==='today')return viewToday();if(p[0]==='review')return viewReview();if(p[0]==='week')return viewWeek();if(p[0]==='search')return viewSearch();if(p[0]==='cards')return viewCards(p[1]);if(p[0]==='books')return viewBooks(p[1],p[2]);if(p[0]==='quiz')return qzStart(p[1],p[2]);if(p[0]==='journal')return viewJournal(p[1]);if(p[0]==='settings')return viewSettings();home()}
+ $('bk').style.display=p[0]?'grid':'none';$('blh').style.display=p[0]==='stock'?'grid':'none';document.querySelector('header').style.display='';if(p[0]==='stock')return viewStock(p[1]);if(p[0]==='habits')return viewHabits(p[1]);if(p[0]==='goals')return viewGoals(p[1]);if(p[0]==='expenses')return viewExpenses();if(p[0]==='leave')return p[1]==='hol'?viewLeaveHol():p[1]?viewLeaveLog():viewLeave();if(p[0]==='hub')return viewHub(p[1]);if(p[0]==='debts')return p[1]?viewDebt(p[1]):viewDebts();if(p[0]==='gam')return viewGam();if(p[0]==='timer')return viewTimer();if(p[0]==='notes')return viewNotes();if(p[0]==='study')return viewStudy();if(p[0]==='today')return viewToday();if(p[0]==='review')return viewReview();if(p[0]==='week')return viewWeek();if(p[0]==='search')return viewSearch();if(p[0]==='cards')return viewCards(p[1]);if(p[0]==='books')return viewBooks(p[1],p[2]);if(p[0]==='quiz')return qzStart(p[1],p[2]);if(p[0]==='journal')return viewJournal(p[1]);if(p[0]==='settings')return viewSettings();home()}
 function art(k){return k==='night'?'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><path d="M120 30a32 32 0 1020 46 26 26 0 01-20-46z" fill="#fde68a"/></g><circle cx="60" cy="40" r="2.5" fill="#fff"/><circle cx="90" cy="20" r="2" fill="#fff"/><circle cx="30" cy="70" r="2" fill="#fff"/><circle cx="140" cy="100" r="2.5" fill="#fff"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.14)"/></svg>':'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><circle cx="110" cy="50" r="28" fill="#fde68a"/><circle cx="110" cy="50" r="40" fill="#fde68a" opacity=".25"/></g><path d="M20 90c0-12 10-18 20-14 4-10 22-10 26 2 12-2 20 8 14 18H26c-6 0-6-4-6-6z" fill="#fff" opacity=".85"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.18)"/></svg>'}
 function stockBell(){try{$('sf').contentWindow.show('notif')}catch(e){toast('افتح Stock الأول')}}
 function stockSrc(v){let t='';try{const k=JSON.parse(localStorage.getItem('hub_tok')||'null');if(k&&k.t&&k.exp>Date.now()/1000)t='#t='+encodeURIComponent(k.t)+'&x='+k.exp}catch(e){}const q=v?('&view='+(v==='exp'?'red':v)):'';return '/stock/?embed=1'+q+t}
@@ -334,7 +335,7 @@ function hubSub(id,def){try{const nf2=n=>Number(n||0).toLocaleString('ar-EG',{ma
  if(id==='goals'&&typeof dGoals==='function'){const g=dGoals();return g.length?(nf2(g.length)+' هدف'):def}
  if(id==='review'){const r=JSON.parse(kvGet('r_'+t0)||'null');return (r&&r.at)?'اتسجلت النهاردة':'لسه ما اتسجلتش'}
  if(id==='week')return 'مقارنة أسبوعك باللي فات';
- if(id==='leave'&&typeof leaveCalc==='function'){const c=leaveCalc();const pp=[];if(+c.off)pp.push('سنوي '+nf2(c.off));if(+c.rest)pp.push('راحة '+nf2(c.rest));if(+c.sec)pp.push('ثانوي '+nf2(c.sec));return pp.length?pp.join(' · '):'لسه محددتش رصيدك'}
+ if(id==='leave'&&typeof leaveCalc==='function'){const c=leaveCalc();const pp=[];if(+c.off)pp.push('سنوي '+nf2(c.off));if(+c.rest)pp.push('راحة '+nf2(c.rest));return pp.length?pp.join(' · '):'لسه محددتش رصيدك'}
  if(id==='journal'){try{const n=Object.keys(KV).filter(k=>k.indexOf('j:')===0).length;return n?(n+' مذكرة'):def}catch(e){return def}}
  if(id==='stock'){const ss=stockSummary();if(!ss)return def;if(!ss.total)return 'مفيش أصناف مسجلة';return (ss.exp||ss.soon)?((ss.exp?nf2(ss.exp)+' منتهي':'')+(ss.exp&&ss.soon?' · ':'')+(ss.soon?nf2(ss.soon)+' قرب ينتهي':'')):(nf2(ss.total)+' صنف · كله تمام')}
  if(id==='notes'){const ns=JSON.parse(kvGet('n_notes')||'[]').filter(x=>!x.x).length;return ns?(nf2(ns)+' فكرة محفوظة'):def}
@@ -355,8 +356,8 @@ function homeGlance(){const t0=(()=>{const d=new Date();return d.getFullYear()+'
  return out}
 window.homeHabTog=function(id){const kk='h_'+id;if(!KV[kk])return;const t0=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();const h=JSON.parse(KV[kk].v),st=new Set(h.days||[]);if(st.has(t0))st.delete(t0);else st.add(t0);h.days=[...st].sort();kvSet(kk,JSON.stringify(h));if(typeof hap==='function')hap(12);home()};
 /* what is new: shown once per version on Home, then never again (device-level, not synced) */
-const HUBVER='1.8';
-const WHATSNEW={'1.8':[
+const HUBVER='1.8.1';
+const WHATSNEW={'1.8.1':['شاشة الإجازات بقت أبسط: ثلاث حاجات بس، الرصيد السنوي والراحات الأسبوعية والإجازات الرسمية، والرسمية بتفتح في شاشة لوحدها. اتشال الرصيد الثانوي من الشاشة.'],'1.8':[
  'الإجازات بقت أربع حاجات منفصلة: الإجازات السنوية، الإجازات الرسمية، الراحات الأسبوعية، والرصيد الثانوي.',
  'الإجازات الرسمية من قرارات مجلس الوزراء: ١٣ عطلة في ٢٠٢٦ بأيام العمل الحقيقية، وعطلات ٢٠٢٧ معلّمة «تاريخ متوقع» لحد ما تعلن رسميًا.',
  'كل عطلة ليك فيها اختيار: مستحقة، أو خدتها، أو مش بتاعتي، والرصيد بيتحسب على اختيارك.',
@@ -390,7 +391,7 @@ function home(){$('ttl').textContent='Yousef Hub';const g=greet();
  if(gl.habits.length)h+='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><b style="font-size:14px">عادات النهاردة</b><button onclick="go(\'habits\')" style="background:none;border:0;color:var(--pr);font:inherit;font-size:12px;font-weight:700">الكل \u2039</button></div>'+gl.habits.slice(0,4).map(x=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)"><button onclick="homeHabTog(\''+x.id+'\')" aria-label="تم" style="width:34px;height:34px;border-radius:50%;border:2px solid '+x.c+';background:transparent;flex:none"></button><span style="flex:1;font-size:14px">'+esc(x.e+' '+x.n)+'</span></div>').join('')+'</div>';
  if(gl.read)h+='<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'books\')"><span class="sr" style="background:linear-gradient(135deg,#7c3aed,#ec4899)">'+((typeof IC!=='undefined'&&IC.books)||'')+'</span><div style="flex:1"><b style="font-size:14px">كمّل من حيث وقفت</b><div style="font-size:12px;color:var(--mut)">آخر فصل كنت بتقراه</div></div><span style="color:var(--mut)">\u2039</span></div>';
  const lv=(typeof leaveCalc==='function')?leaveCalc():null;
- if(lv)h+='<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'leave\')"><span class="sr" style="background:linear-gradient(135deg,#0f766e,#14b8a6)">'+((typeof IC!=='undefined'&&IC.calm)||'')+'</span><div style="flex:1"><b style="font-size:14px">إجازاتي</b><div style="font-size:12px;color:var(--mut)">'+(function(){const p=[];if(+lv.off)p.push('سنوي '+lv.off.toLocaleString('ar-EG'));if(+lv.rest)p.push('راحة '+lv.rest.toLocaleString('ar-EG'));if(+lv.sec)p.push('ثانوي '+lv.sec.toLocaleString('ar-EG'));return p.length?p.join(' · '):'لسه محددتش رصيدك'}())+'</div></div><span style="color:var(--mut)">\u2039</span></div>';
+ if(lv)h+='<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="go(\'leave\')"><span class="sr" style="background:linear-gradient(135deg,#0f766e,#14b8a6)">'+((typeof IC!=='undefined'&&IC.calm)||'')+'</span><div style="flex:1"><b style="font-size:14px">إجازاتي</b><div style="font-size:12px;color:var(--mut)">'+(function(){const p=[];if(+lv.off)p.push('سنوي '+lv.off.toLocaleString('ar-EG'));if(+lv.rest)p.push('راحة '+lv.rest.toLocaleString('ar-EG'));return p.length?p.join(' · '):'لسه محددتش رصيدك'}())+'</div></div><span style="color:var(--mut)">\u2039</span></div>';
  h+='<div style="font-size:12px;color:var(--mut);padding:8px 6px 20px;text-align:center">كل الأدوات في الشريط تحت</div>';
  $('app').innerHTML=h}
 function setTheme(t){try{localStorage.setItem('hub_theme',t)}catch(e){}applyTheme();route();toast(t==='auto'?'الوضع: تلقائي':t==='dark'?'الوضع: ليلي':'الوضع: نهاري')}

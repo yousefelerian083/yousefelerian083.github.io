@@ -266,10 +266,14 @@ function route(){if(!authed())return;const m=$('app');m.style.animation='none';v
  $('bk').style.display=p[0]?'grid':'none';$('blh').style.display=p[0]==='stock'?'grid':'none';document.querySelector('header').style.display='';if(p[0]==='stock')return viewStock(p[1]);if(p[0]==='habits')return viewHabits(p[1]);if(p[0]==='goals')return viewGoals(p[1]);if(p[0]==='expenses')return viewExpenses();if(p[0]==='leave')return p[1]==='hol'?viewLeaveHol():p[1]?viewLeaveLog():viewLeave();if(p[0]==='hub')return viewHub(p[1]);if(p[0]==='debts')return p[1]?viewDebt(p[1]):viewDebts();if(p[0]==='gam')return viewGam();if(p[0]==='timer')return viewTimer();if(p[0]==='notes')return viewNotes();if(p[0]==='study')return viewStudy();if(p[0]==='today')return viewToday();if(p[0]==='review')return viewReview();if(p[0]==='week')return viewWeek();if(p[0]==='search')return viewSearch();if(p[0]==='cards')return viewCards(p[1]);if(p[0]==='books')return viewBooks(p[1],p[2]);if(p[0]==='quiz')return qzStart(p[1],p[2]);if(p[0]==='journal')return viewJournal(p[1]);if(p[0]==='settings')return viewSettings();home()}
 function art(k){return k==='night'?'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><path d="M120 30a32 32 0 1020 46 26 26 0 01-20-46z" fill="#fde68a"/></g><circle cx="60" cy="40" r="2.5" fill="#fff"/><circle cx="90" cy="20" r="2" fill="#fff"/><circle cx="30" cy="70" r="2" fill="#fff"/><circle cx="140" cy="100" r="2.5" fill="#fff"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.14)"/></svg>':'<svg class="art" viewBox="0 0 170 150" fill="none"><g class="sun"><circle cx="110" cy="50" r="28" fill="#fde68a"/><circle cx="110" cy="50" r="40" fill="#fde68a" opacity=".25"/></g><path d="M20 90c0-12 10-18 20-14 4-10 22-10 26 2 12-2 20 8 14 18H26c-6 0-6-4-6-6z" fill="#fff" opacity=".85"/><path d="M0 150c30-40 70-50 110-30s50 10 60 30z" fill="rgba(255,255,255,.18)"/></svg>'}
 function stockBell(){try{$('sf').contentWindow.show('notif')}catch(e){toast('افتح Stock الأول')}}
-function stockSrc(v){let t='';try{const k=JSON.parse(localStorage.getItem('hub_tok')||'null');if(k&&k.t&&k.exp>Date.now()/1000)t='#t='+encodeURIComponent(k.t)+'&x='+k.exp}catch(e){}const q=v?('&view='+(v==='exp'?'red':v)):'';return '/stock/?embed=1'+q+t}
+function stockSrc(v){let t='';try{const k=JSON.parse(localStorage.getItem('hub_tok')||'null');if(k&&k.t&&k.exp>Date.now()/1000)t='#t='+encodeURIComponent(k.t)+'&x='+k.exp}catch(e){}const q=v?('&view='+(v==='exp'?'red':v)):'';return '/stock/index.html?embed=1'+q+t}
 function stockWatch(){const f=$('sf');if(!f)return;clearTimeout(window._swT);f._ok=false;
  window._swT=setTimeout(()=>{const b=$('sbad');if(b&&f&&!f._ok)b.style.display='block'},9000);
- f.onload=()=>{let ok=false;try{const d=f.contentDocument;ok=!!(d&&d.body&&(d.body.innerText||'').trim().length>2);if(ok){const st=d.createElement('style');st.textContent='header{display:none!important}body{padding-top:0!important}';d.head.appendChild(st)}}catch(e){ok=false}
+ f.onload=()=>{let ok=false;try{const d=f.contentDocument,w=f.contentWindow;
+   const right=!!(w&&String(w.location.pathname).indexOf('/stock/')===0&&d&&d.title==='Stock'&&!d.querySelector('nav.nav'));
+   ok=!!(right&&d.body&&(d.body.innerText||'').trim().length>2);
+   if(ok){const st=d.createElement('style');st.textContent='header{display:none!important}body{padding-top:0!important}';d.head.appendChild(st)}
+   else{try{f.src='about:blank'}catch(e2){}}}catch(e){ok=false}
   if(ok){f._ok=true;clearTimeout(window._swT);const b=$('sbad');if(b)b.style.display='none'}
   else{const b=$('sbad');if(b)b.style.display='block'}};
  f.onerror=()=>{const b=$('sbad');if(b)b.style.display='block'};}
@@ -282,7 +286,7 @@ function viewStock(v){$('ttl').textContent='Stock';
  +'<iframe id="sf" allow="camera; clipboard-read; clipboard-write" src="'+stockSrc(v)+'" data-src="'+stockSrc(v)+'" style="position:fixed;top:'+hh+'px;left:0;right:0;bottom:'+nb+'px;width:100%;height:calc(100% - '+hh+'px - '+nb+'px);border:0;z-index:4;background:var(--bg)"></iframe>'
  +'<div id="sbad" style="display:none;position:fixed;top:'+(hh+12)+'px;left:14px;right:14px;z-index:8;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:16px;box-shadow:0 12px 34px rgba(0,0,0,.2)">'
    +'<b style="font-size:15px">مش قادر أفتح Stock دلوقتي</b>'
-   +'<div style="font-size:13px;color:var(--mut);line-height:1.8;margin:6px 0 12px">لو النت قطع، جرّب تاني بعد ما يرجع. بيانات Stock المحفوظة على التليفون مش بتضيع.</div>'
+   +'<div style="font-size:13px;color:var(--mut);line-height:1.8;margin:6px 0 12px">جرّب تاني بالزرار اللي تحت. ولو لسه مش بيفتح: اقفل التطبيق خالص من زرار الموبايل وافتحه تاني. بيانات Stock المحفوظة على التليفون مش بتضيع.</div>'
    +'<button class="btn" onclick="stockRetry()">إعادة المحاولة</button>'
    +'<button class="btn s" onclick="stockTab()">افتح Stock في تاب</button></div>';
  stockWatch();}
@@ -356,8 +360,9 @@ function homeGlance(){const t0=(()=>{const d=new Date();return d.getFullYear()+'
  return out}
 window.homeHabTog=function(id){const kk='h_'+id;if(!KV[kk])return;const t0=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();const h=JSON.parse(KV[kk].v),st=new Set(h.days||[]);if(st.has(t0))st.delete(t0);else st.add(t0);h.days=[...st].sort();kvSet(kk,JSON.stringify(h));if(typeof hap==='function')hap(12);home()};
 /* what is new: shown once per version on Home, then never again (device-level, not synced) */
-const HUBVER='1.8.1';
-const WHATSNEW={'1.8.1':['شاشة الإجازات بقت أبسط: ثلاث حاجات بس، الرصيد السنوي والراحات الأسبوعية والإجازات الرسمية، والرسمية بتفتح في شاشة لوحدها. اتشال الرصيد الثانوي من الشاشة.'],'1.8':[
+const HUBVER='1.8.3';
+const WHATSNEW={'1.8.3':['شاشة Stock بقت بتفتح على الأصناف علطول من غير ما تطلب دخول تاني.'],
+'1.8.2':['تصلح مشكلة إن الشاشات ما كانتش بتفتح والبار السفلي كان بيتكرر.','شاشة الإجازات بقت أبسط: ثلاث حاجات بس، الرصيد السنوي والراحات الأسبوعية والإجازات الرسمية، والرسمية بتفتح في شاشة لوحدها. اتشال الرصيد الثانوي من الشاشة.'],'1.8':[
  'الإجازات بقت أربع حاجات منفصلة: الإجازات السنوية، الإجازات الرسمية، الراحات الأسبوعية، والرصيد الثانوي.',
  'الإجازات الرسمية من قرارات مجلس الوزراء: ١٣ عطلة في ٢٠٢٦ بأيام العمل الحقيقية، وعطلات ٢٠٢٧ معلّمة «تاريخ متوقع» لحد ما تعلن رسميًا.',
  'كل عطلة ليك فيها اختيار: مستحقة، أو خدتها، أو مش بتاعتي، والرصيد بيتحسب على اختيارك.',
@@ -526,5 +531,6 @@ function exportJ(){const o={};Object.keys(KV).filter(k=>k.startsWith('j')).forEa
 /* ---- start ---- */
 window.addEventListener('hashchange',route);
 if('serviceWorker'in navigator){let rl=false,nav0=navigator.serviceWorker.controller?1:0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl&&nav0){rl=true;location.reload()}nav0=1});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),600000)}).catch(()=>{})}
+if(window.top!==window.self){try{document.body.innerHTML='<div style="font:16px/1.8 system-ui;padding:40px 24px;text-align:center;color:#334155">افتح التطبيق من الأيقونة بتاعته.</div>'}catch(e){}throw new Error('hub must not run inside a frame')}
 applyTheme();navRender();setEm();if(authed()){route();syncSoon()}else showGate();setTimeout(()=>$('splash').classList.add('out'),1100);setTimeout(()=>$('splash').remove(),1700);
 </script></body></html>

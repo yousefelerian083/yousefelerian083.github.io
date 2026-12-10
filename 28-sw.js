@@ -1,0 +1,10 @@
+const C='hub-v80',F=['./','./index.html','./signin.html','./core1.js','./core2.js','./core3.js','./core4.js','./core5.js','./core6.js','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./content8.js','./content9.js','./content10.js','./content11.js','./content12.js','./holidays.json','./manifest.json','./icon.svg','./pdf.min.js','./pdf.worker.min.js']
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))))});
+/* only ever clean this app's own caches: /stock/ keeps its own (stock-vNN) cache on the same origin */
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('hub-')===0&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+/* instant start: answer from cache, refresh the cache in the background (new version shows on next open) */
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/stock/')||u.pathname==='/stock'||u.pathname.startsWith('/.well-known'))return;
+/* page loads: network first so a new release shows the moment it is online; cache is the offline fallback */
+if(e.request.mode==='navigate'||u.pathname==='/'||u.pathname.endsWith('/index.html')){e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(h=>h||caches.match('./index.html'))));return}
+/* everything else: instant from cache, refreshed in the background */
+e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request,{cache:'no-cache'}).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c))}return r}).catch(()=>null);return hit||net.then(r=>r||caches.match('./index.html'))}))});

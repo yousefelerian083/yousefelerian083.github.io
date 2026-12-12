@@ -68,7 +68,7 @@ const FIX=`
   ready(function(){guards();tabs();stockFix();setTimeout(stockFix,1200)});
 })();
 `;
-const C='hub-v78',F=['./','./index.html','./signin.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./content8.js','./content9.js','./content10.js','./content11.js','./content12.js','./cards.js','./dashboard.js','./debts.js','./expenses.js','./focus.js','./gama3ya.js','./goals.js','./habits.js','./leave.js','./notes.js','./pdfbooks.js','./quiz.js','./review.js','./search.js','./study.js','./week.js','./quizbank.js','./quizbank2.js','./quizbank3.js','./quizbank4.js','./quizbank5.js','./quizbank6.js','./quizbank7.js','./quizbank8.js','./quizbank9.js','./quizbank10.js','./quizbank11.js','./quizbank12.js','./quizbank13.js','./holidays.json','./manifest.json','./icon.svg','./pdf.min.js','./pdf.worker.min.js'];
+const C='hub-v79',F=['./','./index.html','./signin.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./content8.js','./content9.js','./content10.js','./content11.js','./content12.js','./cards.js','./dashboard.js','./debts.js','./expenses.js','./focus.js','./gama3ya.js','./goals.js','./habits.js','./leave.js','./notes.js','./pdfbooks.js','./quiz.js','./review.js','./search.js','./study.js','./week.js','./quizbank.js','./quizbank2.js','./quizbank3.js','./quizbank4.js','./quizbank5.js','./quizbank6.js','./quizbank7.js','./quizbank8.js','./quizbank9.js','./quizbank10.js','./quizbank11.js','./quizbank12.js','./quizbank13.js','./holidays.json','./manifest.json','./stockview.js','./icon.svg','./pdf.min.js','./pdf.worker.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))))});
 /* only ever clean this app's own caches: /stock/ keeps its own (stock-vNN) cache on the same origin */
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('hub-')===0&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()).catch(()=>0)));
@@ -76,6 +76,13 @@ self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.a
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/stock/')||u.pathname==='/stock'||u.pathname.startsWith('/.well-known'))return;
 /* page loads: network first so a new release shows the moment it is online; cache is the offline fallback */
 if(u.pathname==='/__fix.js'){e.respondWith(new Response(FIX,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache'}}));return}
-if(e.request.mode==='navigate'||u.pathname==='/'||u.pathname.endsWith('/index.html')){e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r.text().then(t=>{const out=t.indexOf('</body>')>=0?t.replace('</body>','<script src="/__fix.js"></script></body>'):t;return new Response(out,{status:r.status,statusText:r.statusText,headers:{'Content-Type':'text/html; charset=utf-8'}})})}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(h=>h||caches.match('./index.html'))));return}
+if(e.request.mode==='navigate'||u.pathname==='/'||u.pathname.endsWith('/index.html')){e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r.text().then(t=>{const out=t.indexOf('</body>')>=0?t.replace('</body>','<script src="/__fix.js"></script></body>'):t;return new Response(out,{status:r.status,statusText:r.statusText,headers:{'Content-Type':'text/html; charset=utf-8'}})})}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(h=>h||caches.match('./index.html')).then(h=>{
+  if(!h)return new Response('',{status:504,headers:{'Content-Type':'text/html; charset=utf-8'}});
+  return h.text().then(t=>{
+    if(t.indexOf('stockview.js')<0)t=t.replace('</body>','<script src="stockview.js"></script></body>');
+    if(t.indexOf('/__fix.js')<0)t=t.replace('</body>','<script src="/__fix.js"></script></body>');
+    return new Response(t,{status:200,statusText:'OK',headers:{'Content-Type':'text/html; charset=utf-8'}});
+  });
+})));return}
 /* everything else: instant from cache, refreshed in the background */
 e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(hit=>{const net=fetch(e.request,{cache:'no-cache'}).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c))}return r}).catch(()=>null);return hit||net.then(r=>r||caches.match('./index.html'))}))});

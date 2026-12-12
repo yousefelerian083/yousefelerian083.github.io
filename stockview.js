@@ -5,7 +5,7 @@
 const KEY='stock_items',DELK='stock_dels',TOMBK='stock_tomb',CFGK='stock_cfg',URLK='stock_url';
 const URL0='https://script.google.com/macros/s/AKfycbxYQVO1rNHC3y6HB835e7AB6TU6zr7lug5hnwQoy1EW42xuL-qsglseZziPRGRPRpyHag/exec';
 const RANK={red:0,yel:1,bad:1,grn:2};
-let Q='',OPEN=null,MODE='list';
+let Q='',OPEN=null,MODE='list',NAVS=[];
 
 function rd(k,d){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:d}catch(e){return d}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
@@ -176,9 +176,11 @@ function pull(){
  }).catch(()=>{});
 }
 window.STK={
- open:id=>renderItem(id),
- back:()=>{if(MODE==='add'&&OPEN)return renderItem(OPEN);render()},
- add:(bc,nm)=>renderAdd(bc,nm),
+ open:id=>{NAVS.push({k:'list'});renderItem(id)},
+ back:()=>{STK.subBack()},
+ dirty:()=>{if(MODE!=='add')return false;const g=id=>{const e=document.getElementById(id);return e?String(e.value||'').trim():''};return !!(g('skn')||g('skb')||g('ske')||(g('skq')&&g('skq')!=='1'))},
+ subBack:()=>{if(MODE==='add'){if(OPEN){renderItem(OPEN);return true}render();return true}if(MODE==='add'&&OPEN){if(NAVS.length)NAVS.pop();renderItem(OPEN);return true}if(MODE==='item'){NAVS.length=0;render();return true}if(MODE==='list'){NAVS.length=0;return false}return false},
+ add:(bc,nm)=>{NAVS.push({k:'list'});renderAdd(bc,nm)},
  filter:v=>{Q=v;const a=document.getElementById('stkq');const pos=a?a.selectionStart:0;render();const b=document.getElementById('stkq');if(b){b.focus();try{b.setSelectionRange(pos,pos)}catch(e){}}},
  save:()=>{
   const g=id=>{const e=document.getElementById(id);return e?e.value:''};
@@ -287,6 +289,13 @@ STK.scan=async function(after){
   },350);
 };
 STK.stopScan=function(){skClose()};
+
+
+function unsaved(){
+  if(MODE!=='add')return false;
+  const g=id=>{const e=document.getElementById(id);return e?String(e.value||'').trim():''};
+  return !!(g('skn')||g('skb')||g('ske')||(g('skq')&&g('skq')!=='1'));
+}
 
 function applyView(){window.viewStock=function(){render();pull()}}
 applyView();

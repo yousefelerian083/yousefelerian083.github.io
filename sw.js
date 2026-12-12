@@ -68,17 +68,10 @@ const FIX=`
   ready(function(){guards();tabs();stockFix();setTimeout(stockFix,1200)});
 })();
 `;
-const C='hub-v77',F=['./','./index.html','./signin.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./content8.js','./content9.js','./content10.js','./content11.js','./content12.js','./cards.js','./dashboard.js','./debts.js','./expenses.js','./focus.js','./gama3ya.js','./goals.js','./habits.js','./leave.js','./notes.js','./pdfbooks.js','./quiz.js','./review.js','./search.js','./study.js','./week.js','./quizbank.js','./quizbank2.js','./quizbank3.js','./quizbank4.js','./quizbank5.js','./quizbank6.js','./quizbank7.js','./quizbank8.js','./quizbank9.js','./quizbank10.js','./quizbank11.js','./quizbank12.js','./quizbank13.js','./holidays.json','./manifest.json','./icon.svg','./pdf.min.js','./pdf.worker.min.js'];
+const C='hub-v78',F=['./','./index.html','./signin.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./content8.js','./content9.js','./content10.js','./content11.js','./content12.js','./cards.js','./dashboard.js','./debts.js','./expenses.js','./focus.js','./gama3ya.js','./goals.js','./habits.js','./leave.js','./notes.js','./pdfbooks.js','./quiz.js','./review.js','./search.js','./study.js','./week.js','./quizbank.js','./quizbank2.js','./quizbank3.js','./quizbank4.js','./quizbank5.js','./quizbank6.js','./quizbank7.js','./quizbank8.js','./quizbank9.js','./quizbank10.js','./quizbank11.js','./quizbank12.js','./quizbank13.js','./holidays.json','./manifest.json','./icon.svg','./pdf.min.js','./pdf.worker.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))))});
 /* only ever clean this app's own caches: /stock/ keeps its own (stock-vNN) cache on the same origin */
-self.addEventListener('activate',e=>e.waitUntil(caches.keys()
-.then(ks=>Promise.all(ks.filter(k=>k.indexOf('hub-')===0&&k!==C).map(k=>caches.delete(k))))
-.then(()=>self.clients.claim())
-.then(()=>caches.open(C).then(c=>c.match('/__upd').then(m=>{
-  if(m)return 0;
-  return c.put('/__upd',new Response(C)).then(()=>self.clients.matchAll({type:'window'})).then(cs=>Promise.all(cs.map(w=>{try{const u=w.url;if(u.indexOf('sw='+C)>=0)return 0;return w.navigate(u.split('#')[0]+(u.indexOf('?')>=0?'&':'?')+'sw='+C)}catch(err){return 0}})))
-})))
-.catch(()=>0)));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('hub-')===0&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()).catch(()=>0)));
 /* instant start: answer from cache, refresh the cache in the background (new version shows on next open) */
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/stock/')||u.pathname==='/stock'||u.pathname.startsWith('/.well-known'))return;
 /* page loads: network first so a new release shows the moment it is online; cache is the offline fallback */

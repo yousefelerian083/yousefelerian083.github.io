@@ -102,6 +102,7 @@ header button{display:grid;place-items:center;transition:transform .15s,backgrou
 <script src="quizbank13.js"></script>
 <script src="quizbank14.js"></script>
 <script src="stockview.js"></script>
+<script src="updater.js"></script>
 <script>
 const CID='398845686626-v43g6jg9k2vad4c2nqcun5sjnsnqbdk3.apps.googleusercontent.com',ADMIN='yousefelerian083@gmail.com';
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -362,8 +363,8 @@ function homeGlance(){const t0=(()=>{const d=new Date();return d.getFullYear()+'
  return out}
 window.homeHabTog=function(id){const kk='h_'+id;if(!KV[kk])return;const t0=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();const h=JSON.parse(KV[kk].v),st=new Set(h.days||[]);if(st.has(t0))st.delete(t0);else st.add(t0);h.days=[...st].sort();kvSet(kk,JSON.stringify(h));if(typeof hap==='function')hap(12);home()};
 /* what is new: shown once per version on Home, then never again (device-level, not synced) */
-const HUBVER='1.8.9';
-const WHATSNEW={'1.8.9':['Stock بقى جوه التطبيق نفسه: قائمة الأصناف تفتح في مكانها، من غير صفحة جوه صفحة ولا بار زيادة.','إضافة صنف من جوه Stock بتتحفظ على التليفون وتترفع للشيت لوحدها.','مكتبة الكتب: ٣ فصول جديدة، وأسئلة الأهل بقت ١١ سؤال.','تسجيل الدخول: بعد ما تختار حسابك في جوجل، زرار واحد يرجّعك للتطبيق وهو يكمّل لوحده.'],'1.8.3':['شاشة Stock بقت بتفتح على الأصناف علطول من غير ما تطلب دخول تاني.'],
+const HUBVER='1.9.0';
+const WHATSNEW={'1.9.0':['مسح الباركود بالكاميرا رجع في Stock: زرار جنب خانة الباركود يفتح الكاميرا ويقرأ الكود لوحده.','التطبيق بقى يعرّفك لو فيه تحديث جديد، وتنزّله من جوه التطبيق بزرار واحد.','التحديث الجديد بيتبني بنفس التوقيع فبيتثبت فوق القديم وبياناتك بتفضل زي ما هي.'],'1.8.9':['Stock بقى جوه التطبيق نفسه: قائمة الأصناف تفتح في مكانها، من غير صفحة جوه صفحة ولا بار زيادة.','إضافة صنف من جوه Stock بتتحفظ على التليفون وتترفع للشيت لوحدها.','مكتبة الكتب: ٣ فصول جديدة، وأسئلة الأهل بقت ١١ سؤال.','تسجيل الدخول: بعد ما تختار حسابك في جوجل، زرار واحد يرجّعك للتطبيق وهو يكمّل لوحده.'],'1.8.3':['شاشة Stock بقت بتفتح على الأصناف علطول من غير ما تطلب دخول تاني.'],
 '1.8.2':['تصلح مشكلة إن الشاشات ما كانتش بتفتح والبار السفلي كان بيتكرر.','شاشة الإجازات بقت أبسط: ثلاث حاجات بس، الرصيد السنوي والراحات الأسبوعية والإجازات الرسمية، والرسمية بتفتح في شاشة لوحدها. اتشال الرصيد الثانوي من الشاشة.'],'1.8':[
  'الإجازات بقت أربع حاجات منفصلة: الإجازات السنوية، الإجازات الرسمية، الراحات الأسبوعية، والرصيد الثانوي.',
  'الإجازات الرسمية من قرارات مجلس الوزراء: ١٣ عطلة في ٢٠٢٦ بأيام العمل الحقيقية، وعطلات ٢٠٢٧ معلّمة «تاريخ متوقع» لحد ما تعلن رسميًا.',

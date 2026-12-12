@@ -57,7 +57,7 @@ function grouped(){
  return g;
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function money(n){return Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:0})}
+function money(n){return String(Number(n||0))}
 const COL={red:['#fee2e2','#b91c1c','#dc2626'],yel:['#fef3c7','#92400e','#f59e0b'],grn:['#dcfce7','#166534','#16a34a'],bad:['#e5e7eb','#374151','#6b7280']};
 const WORD={red:'منتهي',yel:'قريب',grn:'سليم',bad:'ناقص'};
 

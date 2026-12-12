@@ -1,9 +1,9 @@
 {
-  "versionCode": 18,
-  "versionName": "1.9.0",
-  "apk": "https://drive.usercontent.google.com/download?id=12pEPYhxHSMsx5NHU28S_FiXXTihwrO63&export=download&confirm=t",
-  "sha256": "8096aad73a21d6a368061916b9a9722f9258cf3829629bfe64abcd12602d81fd",
-  "size": 10339720,
-  "note": "مسح الباركود بالكاميرا رجع، والتطبيق بقى يعرّفك بالتحديثات وينزّلها لوحده.",
-  "page": "https://drive.google.com/file/d/12pEPYhxHSMsx5NHU28S_FiXXTihwrO63/view"
+  "versionCode": 19,
+  "versionName": "1.9.1",
+  "apk": "https://drive.usercontent.google.com/download?id=14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo&export=download&confirm=t",
+  "sha256": "f6c46e9878b1044d2929bab953cb31b08cdcb372cab726825a4ec4f9c9392957",
+  "size": 10339790,
+  "note": "زرار الرجوع بقى يرجع خطوة واحدة بس، ونفس الكلام لزرار الرجوع في الموبايل.",
+  "page": "https://drive.google.com/file/d/14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo/view"
 }

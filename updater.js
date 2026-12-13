@@ -2,7 +2,7 @@
    downloads and verifies, then hands the file to the system installer. */
 (function(){
 const VN='1.9.2';
-const VC=19;                       /* baked fallback only — the installed package wins */
+const VC=20;                       /* baked fallback only — the installed package wins */
 const VURL='https://yousefelerian083.github.io/version.json';
 const APKURL='https://yousefelerian083.github.io/dl/YousefHub.apk';
 const SKIPK='upd_skip',PENDK='upd_pending';

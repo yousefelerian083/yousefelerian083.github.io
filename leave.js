@@ -93,7 +93,10 @@ function holRefresh(){const again=()=>{try{if(/^#\/?leave/.test(location.hash)&&
 setTimeout(holRefresh,2500);
 const DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const L=()=>{
-  let o=null;try{o=JSON.parse(kvGet('w_leave')||'null')}catch(e){}
+  let raw='';try{raw=kvGet('w_leave')||''}catch(e){}
+  let o=null;try{o=raw?JSON.parse(raw):null}catch(e){}
+  /* a read that fails must never turn his balance into zeros: fall back to the last good copy */
+  if(!o&&raw){try{const b=kvGet('w_leave_bak')||'';if(b)o=JSON.parse(b)}catch(e){}}
   if(!o||typeof o!=='object')o={};
   if(typeof o.open==='number'||typeof o.open==='undefined'){          /* migrate v1 */
     const old={off:+o.open||0,sec:0,rest:0},it=Array.isArray(o.items)?o.items:[];
@@ -107,7 +110,11 @@ const L=()=>{
   if(!o.closeDay)o.closeDay=19;
   return o;
 };
-const LS=o=>kvSet('w_leave',JSON.stringify(o));
+const LS=o=>{
+  /* keep one good copy before every write, so nothing can silently wipe the balance */
+  try{const raw=kvGet('w_leave')||'';if(raw&&JSON.parse(raw))kvSet('w_leave_bak',raw)}catch(e){}
+  kvSet('w_leave',JSON.stringify(o));
+};
 
 function holidaysFor(y){const o=L();const base=holData(y).filter(h=>o.skip.indexOf(h.d)<0);const extra=o.extra.filter(x=>!x.del&&String(x.d||'').slice(0,4)===String(y));return base.concat(extra.map(x=>({n:x.n,d:x.d,days:+x.days||1,manual:1})))}
 
@@ -396,7 +403,7 @@ window.leaveTakeSave=function(){
   o.taken.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:d,days:a,from:from,advTo:advTo,payM:payM,note:($('ltn').value||'').trim()});
   LS(o);lClose();hap(12);toast(from==='adv'?'اتسجلت سلفة':from==='sal'?'اتسجلت على المرتب':'اتسجلت');viewLeave();
 };
-window.leaveDel=function(id,plus){const o=L();if(plus)o.adj=o.adj.map(x=>x.id===id?Object.assign({},x,{del:1}):x);else o.taken=o.taken.map(x=>x.id===id?Object.assign({},x,{del:1}):x);LS(o);viewLeave();toast('اتحذف')};
+window.leaveDel=function(id,plus){if(!confirm('هتحذف اليوم ده من سجل الإجازات، والرصيد هيتغير. تكمل؟'))return;const o=L();if(plus)o.adj=o.adj.map(x=>x.id===id?Object.assign({},x,{del:1}):x);else o.taken=o.taken.map(x=>x.id===id?Object.assign({},x,{del:1}):x);LS(o);viewLeave();toast('اتحذف')};
 window.leaveAddAdj=function(){leaveAddFrom()};
 
 /* ---------- setup ---------- */
@@ -456,7 +463,10 @@ window.leaveCloseYear=function(yy){const y=(yy||calc().year);const off=offFor(y)
    +'<button class="btn" onclick="leaveCloseApply('+y+')">اقفل سنة '+y+'</button>'
    +(function(){const c=calc();let t='';if(c.advDays>0)t+='<div style="font-size:12px;color:#b45309;margin-top:10px;line-height:1.8;border-top:1px solid var(--bd);padding-top:10px">سلفة '+nf(c.advDays)+' يوم لسه مفتوحة — هتتخصم لوحدها من أول رصيد جاي بعد القفل.</div>';if(c.salDaysP>0)t+='<div style="font-size:12px;color:#0891b2;margin-top:'+(t?'6px':'10px')+';line-height:1.8">خصم من المرتب: '+nf(c.salDaysP)+' يوم لسه متسددش — مش بيتأثر بالقفل.</div>';return t})()
    +'<div style="font-size:11px;color:var(--mut);margin-top:10px;line-height:1.7">الراحة المتراكمة بطبيعتها بتزيد كل أسبوع؛ لو اخترت "يتصفر" هتبدأ من صفر من السنة الجديدة.</div>')};
-window.leaveCloseApply=function(yy){const o=L();
+window.leaveCloseApply=function(yy){
+  const pick0=k=>{const e=document.getElementById('cc_'+k);return e?e.value:'carry'};
+  if(pick0('rest')==='reset'&&!confirm('هتتصفّر الراحة الأسبوعية المتراكمة مع قفل السنة. تحب تكمل؟'))return;
+  const o=L();
   const pick=k=>{const e=document.getElementById('cc_'+k);return e?e.value:'carry'};
   const off=offFor(yy),rest=restFor(yy);
   const pOff=pick('off'),pSec='keep',pRest=pick('rest');

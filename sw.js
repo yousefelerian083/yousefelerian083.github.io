@@ -44,7 +44,7 @@ const FIX=`
             bad.style.display='block';
             bad.innerHTML='<b style="font-size:15px">مش قادر أفتح Stock دلوقتي</b>'+
               '<div style="font-size:13px;color:var(--mut);line-height:1.8;margin:6px 0 12px">Stock مردش زي ما المفروض. جرّب تاني بالزرار اللي تحت، ولو لسه: اقفل التطبيق وافتحه تاني. بيانات Stock على التليفون مش بتضيع.</div>'+
-              '<button class="btn" onclick="go(\'stock\')">إعادة المحاولة</button>';
+              '<button class="btn" onclick="go(&quot;stock&quot;)">إعادة المحاولة</button>';
           }
         }
         function check(){
@@ -68,7 +68,7 @@ const FIX=`
   ready(function(){guards();tabs();stockFix();setTimeout(stockFix,1200)});
 })();
 `;
-const C='hub-v81',F=['./','./index.html','./signin.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./content8.js','./content9.js','./content10.js','./content11.js','./content12.js','./cards.js','./dashboard.js','./debts.js','./expenses.js','./focus.js','./gama3ya.js','./goals.js','./habits.js','./leave.js','./notes.js','./pdfbooks.js','./quiz.js','./review.js','./search.js','./study.js','./week.js','./quizbank.js','./quizbank2.js','./quizbank3.js','./quizbank4.js','./quizbank5.js','./quizbank6.js','./quizbank7.js','./quizbank8.js','./quizbank9.js','./quizbank10.js','./quizbank11.js','./quizbank12.js','./quizbank13.js','./holidays.json','./manifest.json','./stockview.js','./updater.js','./backnav.js','./zx1.txt','./zx2.txt','./icon.svg','./pdf.min.js','./pdf.worker.min.js'];
+const C='hub-v82',F=['./','./index.html','./signin.html','./content.js','./content2.js','./content3.js','./content4.js','./content5.js','./content6.js','./content7.js','./content8.js','./content9.js','./content10.js','./content11.js','./content12.js','./cards.js','./dashboard.js','./debts.js','./expenses.js','./focus.js','./gama3ya.js','./goals.js','./habits.js','./leave.js','./notes.js','./pdfbooks.js','./quiz.js','./review.js','./search.js','./study.js','./week.js','./quizbank.js','./quizbank2.js','./quizbank3.js','./quizbank4.js','./quizbank5.js','./quizbank6.js','./quizbank7.js','./quizbank8.js','./quizbank9.js','./quizbank10.js','./quizbank11.js','./quizbank12.js','./quizbank13.js','./holidays.json','./manifest.json','./stockview.js','./updater.js','./backnav.js','./zx1.txt','./zx2.txt','./icon.svg','./pdf.min.js','./pdf.worker.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>0)))))});
 /* only ever clean this app's own caches: /stock/ keeps its own (stock-vNN) cache on the same origin */
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('hub-')===0&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()).catch(()=>0)));

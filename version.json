@@ -1,9 +1,9 @@
 {
-  "versionCode": 23,
-  "versionName": "1.9.5",
+  "versionCode": 25,
+  "versionName": "1.9.7",
   "apk": "https://drive.usercontent.google.com/download?id=14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo&export=download&confirm=t",
-  "sha256": "a258b0ae21573e7f3dc4d4be1c98c25358802b5cbc9ec15f9db1ad83bb029867",
+  "sha256": "2fe44f0841689ab055f6f2dc5f582097f59a9f3c0f5f7707693b288b88c23a8b",
   "size": 10347982,
-  "note": "شاشة الإجازات بقت أوضح: أرصدتك في كروت، وأقرب عطلة رسمية بعدّاد، وكل رقم مكتوب جنبه من إيه.",
+  "note": "شاشة الإجازات بقت أوضح، وكل رقم فيها انت اللي بتدخله وتقدر تعدّله، ومن تاريخ بدايتك 19/11.",
   "page": "https://drive.google.com/file/d/14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo/view"
 }

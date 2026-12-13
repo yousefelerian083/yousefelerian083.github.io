@@ -1,9 +1,9 @@
 {
-  "versionCode": 17,
-  "versionName": "1.8.9",
+  "versionCode": 20,
+  "versionName": "1.9.2",
   "apk": "https://drive.usercontent.google.com/download?id=14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo&export=download&confirm=t",
-  "sha256": "f6c46e9878b1044d2929bab953cb31b08cdcb372cab726825a4ec4f9c9392957",
-  "size": 10339790,
-  "note": "بنجهّز التحديث الجاي، وهنزّله لك مرة واحدة لما يخلص.",
+  "sha256": "d259a6873ccb46f212668d788593ff1148d457951f007b3756a9617d29db54f5",
+  "size": 10347982,
+  "note": "النسخة الجديدة جاهزة: Stock بقى تبويبين — الصلاحيات والأسعار — وباركودات الأسعار تتصدّر Excel جاهز لـ SAP، وشريط التحديث مابقاش يظهر من غير سبب.",
   "page": "https://drive.google.com/file/d/14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo/view"
 }

@@ -1,9 +1,9 @@
 {
-  "versionCode": 21,
-  "versionName": "1.9.3",
+  "versionCode": 22,
+  "versionName": "1.9.4",
   "apk": "https://drive.usercontent.google.com/download?id=14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo&export=download&confirm=t",
-  "sha256": "37cb4349ef75bd1eef44fd1feb0eae34ae37d09122813984af2c9e56bb393753",
+  "sha256": "a176630e732a20421013483f2c081aa74d8f5e8d8d3d82193eb86459d8cb76ff",
   "size": 10347982,
-  "note": "النسخة الجديدة جاهزة: Stock بقى تبويبين — الصلاحيات والأسعار — وباركودات الأسعار تتصدّر Excel جاهز لـ SAP، وشريط التحديث مابقاش يظهر من غير سبب.",
+  "note": "زرار الرجوع بقى يرجع خطوة واحدة في كل شاشة، والرئيسية مابقاش فيها رجوع يطلّعك بره، والرصيد محمي.",
   "page": "https://drive.google.com/file/d/14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo/view"
 }

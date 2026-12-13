@@ -1,9 +1,9 @@
 {
-  "versionCode": 22,
-  "versionName": "1.9.4",
+  "versionCode": 23,
+  "versionName": "1.9.5",
   "apk": "https://drive.usercontent.google.com/download?id=14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo&export=download&confirm=t",
-  "sha256": "a176630e732a20421013483f2c081aa74d8f5e8d8d3d82193eb86459d8cb76ff",
+  "sha256": "a258b0ae21573e7f3dc4d4be1c98c25358802b5cbc9ec15f9db1ad83bb029867",
   "size": 10347982,
-  "note": "زرار الرجوع بقى يرجع خطوة واحدة في كل شاشة، والرئيسية مابقاش فيها رجوع يطلّعك بره، والرصيد محمي.",
+  "note": "شاشة الإجازات بقت أوضح: أرصدتك في كروت، وأقرب عطلة رسمية بعدّاد، وكل رقم مكتوب جنبه من إيه.",
   "page": "https://drive.google.com/file/d/14w1NOQkVQ0WL9GURfEhoSodtPvlMWKfo/view"
 }
